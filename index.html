@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
 /* ======= BE Wallet · diseño estilo Apple ======= */
 :root{
@@ -139,6 +140,14 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
   .card{padding:18px;border-radius:18px}
   .toast{bottom:96px}
 }
+/* íconos planos estilo Apple (sin emojis) */
+.ico{display:inline-flex;align-items:center;justify-content:center;vertical-align:-3px;flex:none}
+.ico svg{width:17px;height:17px;stroke-width:2}
+.ico.tile{width:30px;height:30px;border-radius:8px;background:#1d1d1f;color:#fff;vertical-align:middle;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.ico.tile svg{width:16px;height:16px}
+nav button .ico{margin-right:6px;opacity:.85} nav button .ico svg{width:16px;height:16px}
+button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:14px;height:14px}
+.h-gris{color:#86868b}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{header,nav,.noprint,.actions{display:none!important}body{background:#fff}.card,.kpi{box-shadow:none;border:1px solid #ddd}main{padding:0}}
 </style>
@@ -191,6 +200,29 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
 </div></div>
 
 <script>
+/* ===================== ÍCONOS (sin emojis: íconos planos estilo Apple) ===================== */
+const ICO={"✔":"check","✅":"circle-check","☁":"cloud","⚠":"triangle-alert","💾":"save","🖨":"printer","✕":"x","⬇":"download","⬆":"upload",
+  "🔑":"key-round","📊":"chart-column","📅":"calendar-days","🗓":"calendar","📒":"book-open","👥":"users","📈":"trending-up","⚙":"settings",
+  "🧾":"receipt","⚖":"scale","💡":"lightbulb","🚦":"activity","🧮":"calculator","📋":"clipboard-list","🔔":"bell","◀":"chevron-left","▶":"chevron-right",
+  "⏳":"loader","💵":"banknote","🔒":"lock","💼":"wallet","💰":"banknote"};
+const EMO_G=/(\p{Extended_Pictographic}|[◀▶✕⬇⬆])️?\s?/gu, EMO_1=/(\p{Extended_Pictographic}|[◀▶✕⬇⬆])/u;
+function iconizar(root){
+  if(!root) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), nodos=[];
+  while(w.nextNode()){ const n=w.currentNode; if(EMO_1.test(n.nodeValue) && !n.parentElement.closest("script,style,textarea")) nodos.push(n); }
+  for(const n of nodos){
+    const s=n.nodeValue, padre=n.parentElement;
+    if(padre.closest("option,select")){ n.nodeValue=s.replace(EMO_G,"").trim(); continue; }
+    const frag=document.createDocumentFragment(); let ult=0, m; EMO_G.lastIndex=0;
+    while((m=EMO_G.exec(s))){
+      frag.append(s.slice(ult,m.index)); const nom=ICO[m[1]];
+      if(nom){ const sp=document.createElement("span"); sp.className=padre.closest("h2,h3")?"ico tile":"ico"; sp.innerHTML=`<i data-lucide="${nom}"></i>`; frag.append(sp); }
+      ult=m.index+m[0].length;
+    }
+    frag.append(s.slice(ult)); n.replaceWith(frag);
+  }
+  if(window.lucide) try{ lucide.createIcons(); }catch(e){}
+}
 /* ===================== DATOS ===================== */
 const KEY = "libroPrestamos_v1";
 const DEF = {
@@ -215,7 +247,7 @@ function guardarLocal(){ localStorage.setItem(KEY, JSON.stringify(D)); }
 function guardar(){ guardarLocal(); localStorage.setItem(KEY+"_pend","1"); cambios++; clearTimeout(guardar._t); guardar._t=setTimeout(subir,600); estado("pend"); }
 function estado(s){ const e=document.getElementById("sync"); if(!e) return;
   const m={ok:"☁️ Guardado en la nube",pend:"⏳ Guardando…",off:"⚠️ Sin internet: se guarda al volver",load:"☁️ Cargando…",err:"⚠️ Error al guardar"}[s]||s;
-  e.textContent=m; e.className="sync"+(s==="off"||s==="err"?" err":""); }
+  e.textContent=m; e.className="sync"+(s==="off"||s==="err"?" err":""); iconizar(e); }
 async function subir(){
   if(!sb||(!sesion&&!PIN)) return; if(subiendo){ clearTimeout(guardar._t); guardar._t=setTimeout(subir,800); return; }
   if(!localStorage.getItem(KEY+"_pend")) return;
@@ -276,7 +308,7 @@ const MESES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","
 function fMes(s){ const d=parse(s); return MESES[d.getMonth()]+" "+d.getFullYear(); }
 function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function num(v){ const n=Number(String(v).replace(/[^\d.-]/g,"")); return isFinite(n)?n:0; }
-function toast(t){ const e=document.getElementById("toast"); e.textContent=t; e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("show"),2200); }
+function toast(t){ const e=document.getElementById("toast"); e.textContent=String(t).replace(EMO_G,"").trim(); e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("show"),2200); }
 function cli(id){ return D.clientes.find(c=>c.id===id); }
 function pre(id){ return D.prestamos.find(p=>p.id===id); }
 function nomCli(id){ return cli(id)?.nombre || "(cliente borrado)"; }
@@ -353,11 +385,11 @@ let vista="hoy", diaSel=hoyISO();
 document.getElementById("nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; vista=b.dataset.v; render(); });
 function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===vista));
-  document.getElementById("hNombre").textContent = "BE Wallet" + (D.config.nombre && D.config.nombre!=="Mi Negocio de Préstamos" ? " · "+D.config.nombre : "");
+  document.getElementById("hNombre").innerHTML = 'BE <span class="h-gris">Wallet</span>' + (D.config.nombre && D.config.nombre!=="Mi Negocio de Préstamos" ? ' <span class="h-gris">· '+esc(D.config.nombre)+'</span>' : "");
   document.title = "BE Wallet · "+D.config.nombre;
   const v={hoy:vHoy,diario:vDiario,prestamos:vPrestamos,clientes:vClientes,gastos:vGastos,balance:vBalance,proy:vProy,ajustes:vAjustes}[vista];
   const app=document.getElementById("app"), cambioVista = render._ultima!==vista;
-  app.innerHTML = avisoRespaldo()+v();
+  app.innerHTML = avisoRespaldo()+v(); iconizar(app);
   if(cambioVista){
     render._ultima=vista;
     app.classList.remove("entra"); void app.offsetWidth; app.classList.add("entra");
@@ -464,7 +496,7 @@ function cerrarDia(final){
 function reabrir(){ if(!confirm("¿Reabrir este día para corregir movimientos?")) return; delete D.cierres[diaSel]; guardar(); render(); }
 
 /* ===================== FORMULARIOS ===================== */
-function modal(html, wide){ const m=document.getElementById("modal"); m.className="modal"+(wide?" wide":""); m.innerHTML=html; document.getElementById("mbg").classList.add("show"); const f=m.querySelector("input,select"); if(f) f.focus(); }
+function modal(html, wide){ const m=document.getElementById("modal"); m.className="modal"+(wide?" wide":""); m.innerHTML=html; iconizar(m); document.getElementById("mbg").classList.add("show"); const f=m.querySelector("input,select"); if(f) f.focus(); }
 function cerrarModal(){ document.getElementById("mbg").classList.remove("show"); }
 document.getElementById("mbg").addEventListener("mousedown",e=>{ if(e.target.id==="mbg") cerrarModal(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarModal(); });
@@ -733,7 +765,7 @@ function vBalance(){
     <div class="kpi big"><div class="l">Caja disponible</div><div class="v">${$$(t.caja)}</div></div>
     <div class="kpi"><div class="l">Cartera por cobrar</div><div class="v">${$$(t.cartera)}</div></div>
     <div class="kpi"><div class="l">Intereses ganados</div><div class="v in">${$$(t.int)}</div></div>
-    <div class="kpi"><div class="l">Utilidad neta</div><div class="v in">${$$(t.utilidad)}</div></div>
+    <div class="kpi"><div class="l">Utilidad neta</div><div class="v ${t.utilidad<0?"out":"in"}">${$$(t.utilidad)}</div></div>
     <div class="kpi"><div class="l">Rentabilidad s/capital</div><div class="v">${t.aportado?pct(t.utilidad/t.aportado):"-"}</div></div>
   </div>
   <div class="split">
@@ -947,6 +979,7 @@ else{
   sb.auth.getSession().then(({data})=>arrancar(data.session));
 }
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+iconizar(document.querySelector("header")); iconizar(document.getElementById("login"));
 </script>
 </body>
 </html>
