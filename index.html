@@ -140,6 +140,27 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
   .card{padding:18px;border-radius:18px}
   .toast{bottom:96px}
 }
+/* título grande estilo Apple */
+.titulo-vista{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 22px}
+.titulo-vista h1{font-size:34px;font-weight:700;letter-spacing:-.035em;margin:0;line-height:1.1}
+.titulo-vista span{color:#86868b;font-size:15px;font-weight:500}
+/* barra lateral estilo macOS en pantallas grandes */
+@media(min-width:1100px){
+  header{position:fixed;left:0;top:0;bottom:0;width:248px;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;padding:22px 14px 16px;
+    border-bottom:0;border-right:1px solid rgba(0,0,0,.07);background:rgba(240,240,243,.78)}
+  header .logo{width:46px;height:46px;border-radius:12px;margin:0 6px}
+  header h1{font-size:22px;padding:0 6px} header .sub{padding:0 6px;margin-top:2px}
+  nav{order:3;flex-direction:column;background:transparent;padding:0;gap:2px;margin-top:14px;overflow:visible}
+  nav button{flex:none;text-align:left;padding:9px 12px;border-radius:9px;font-size:14px;color:#1d1d1f;display:flex;align-items:center}
+  header nav button .ico{width:26px;height:26px;border-radius:7px;background:#1d1d1f;color:#fff;margin-right:10px;opacity:1}
+  header nav button .ico svg{width:15px;height:15px}
+  nav button:hover{background:rgba(0,0,0,.05)}
+  nav button.on{background:rgba(0,0,0,.08);box-shadow:none}
+  header nav button.on .ico{background:var(--be)}
+  .sync{order:9;margin:auto 6px 0;align-self:flex-start}
+  main{margin-left:248px;max-width:none;padding:30px 40px 40px}
+  main>*{max-width:1180px}
+}
 /* íconos planos estilo Apple (sin emojis) */
 .ico{display:inline-flex;align-items:center;justify-content:center;vertical-align:-3px;flex:none}
 .ico svg{width:17px;height:17px;stroke-width:2}
@@ -162,6 +183,7 @@ button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:
     <button data-v="diario">📒 Libro diario</button>
     <button data-v="prestamos">💵 Préstamos</button>
     <button data-v="clientes">👥 Clientes</button>
+    <button data-v="cartera">💼 Cartera</button>
     <button data-v="gastos">🧾 Gastos</button>
     <button data-v="balance">📊 Balance</button>
     <button data-v="proy">📈 Proyecciones</button>
@@ -226,7 +248,7 @@ function iconizar(root){
 /* ===================== DATOS ===================== */
 const KEY = "libroPrestamos_v1";
 const DEF = {
-  config:{nombre:"Mi Negocio de Préstamos", capital:10000000, tasa:0.12, plazoMax:10, fechaInicio:hoyISO(), ultimoRespaldo:null},
+  config:{nombre:"Mi Negocio de Préstamos", capital:10000000, tasa:0.12, plazoMax:10, fechaInicio:hoyISO(), ultimoRespaldo:null, correos:"deibysrobles22@gmail.com,bahia79apartasuite@gmail.com"},
   clientes:[], prestamos:[], movs:[], cierres:{}, seq:{cli:0,pre:0,mov:0}
 };
 /* ---- Nube (Supabase) ---- */
@@ -237,7 +259,14 @@ let VER = Number(localStorage.getItem(KEY+"_ver")||0);   // versión de la nube 
 let cambios = 0, subiendo = false, sesion = null, iniciado = false, reintento = null;
 let PIN = sessionStorage.getItem(KEY+"_pin") || null;   // clave de 4 números (si entró con clave)
 
-function normalizar(d){ return Object.assign(structuredClone(DEF), d, {config:Object.assign({},DEF.config,d.config), seq:Object.assign({},DEF.seq,d.seq)}); }
+function normalizar(d){ const r=Object.assign(structuredClone(DEF), d, {config:Object.assign({},DEF.config,d.config), seq:Object.assign({},DEF.seq,d.seq)});
+  for(const c of r.clientes){
+    if(!c.pagaduria){ const m=(c.notas||"").match(/Pagadur[ií]a:\s*([^·]+)/i); if(m) c.pagaduria=m[1].trim(); }
+    if(!c.banco){ const m=(c.notas||"").match(/Banco:\s*([^·]+)/i); if(m) c.banco=m[1].trim(); }
+    if(!c.cedula){ const m=(c.notas||"").match(/C\.?C\.?\s*(\d{5,})/i); if(m) c.cedula=m[1]; }
+    c.notas=(c.notas||"").replace(/Pagadur[ií]a:\s*[^·]+·?\s*/i,"").replace(/Banco:\s*[^·]+·?\s*/i,"").trim();
+  }
+  return r; }
 let D = cargar();
 function cargar(){
   try{ const t = localStorage.getItem(KEY); if(t) return normalizar(JSON.parse(t)); }catch(e){}
@@ -330,6 +359,7 @@ function calcPrestamo(p, corte=hoyISO()){
     proxima = addMonths(p.fecha, cuotasPagadas+1);
     if(corte>proxima){ estado="EN MORA"; diasMora=diasEntre(proxima,corte); }
   }
+  if(p.estadoManual && estado!=="PAGADO") estado=p.estadoManual;
   const cuotasVencidas = Math.max(0, Math.min(p.plazo, contarCuotasHasta(p.fecha,p.plazo,corte)) - cuotasPagadas);
   return {im,it,total,cuota,capCuota,cap,int,pagado,saldoCap,intPend,totalPend,cuotasPagadas,vence,proxima,estado,diasMora,cuotasVencidas,pagos};
 }
@@ -387,9 +417,10 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===vista));
   document.getElementById("hNombre").innerHTML = 'BE <span class="h-gris">Wallet</span>' + (D.config.nombre && D.config.nombre!=="Mi Negocio de Préstamos" ? ' <span class="h-gris">· '+esc(D.config.nombre)+'</span>' : "");
   document.title = "BE Wallet · "+D.config.nombre;
-  const v={hoy:vHoy,diario:vDiario,prestamos:vPrestamos,clientes:vClientes,gastos:vGastos,balance:vBalance,proy:vProy,ajustes:vAjustes}[vista];
+  const v={hoy:vHoy,diario:vDiario,prestamos:vPrestamos,clientes:vClientes,gastos:vGastos,cartera:vCartera,balance:vBalance,proy:vProy,ajustes:vAjustes}[vista];
   const app=document.getElementById("app"), cambioVista = render._ultima!==vista;
-  app.innerHTML = avisoRespaldo()+v(); iconizar(app);
+  const TIT={hoy:["Día",diaNombre(diaSel)],diario:["Libro diario","Movimientos por rango"],prestamos:["Préstamos","Todos tus créditos"],clientes:["Clientes","Interés ganado por cliente"],cartera:["Cartera","Recaudo y cuotas del mes"],gastos:["Gastos","Salen del capital"],balance:["Balance","Estado de resultados y patrimonio"],proy:["Proyecciones","Lo que viene en los próximos meses"],ajustes:["Ajustes","Configuración y respaldos"]}[vista]||["",""];
+  app.innerHTML = `<div class="titulo-vista"><h1>${TIT[0]}</h1><span>${esc(TIT[1])}</span></div>`+avisoRespaldo()+v(); iconizar(app);
   if(cambioVista){
     render._ultima=vista;
     app.classList.remove("entra"); void app.offsetWidth; app.classList.add("entra");
@@ -477,6 +508,8 @@ function vHoy(){
       </div>
       <div class="actions noprint">
         <button class="btn" onclick="window.print()">🖨️ Imprimir</button>
+        <button class="btn" onclick="correoApertura(diaSel)">Enviar apertura</button>
+        <button class="btn" onclick="correoCierre(diaSel)">Enviar reporte del día</button>
         ${ci?`<span class="hint grow">Cerrado el ${esc(ci.cerradoEn)}</span><button class="btn" onclick="reabrir()">Reabrir día</button>`:`<button class="btn grn" onclick="cerrarDia(${r.final})">Cerrar el día</button>`}
       </div>
     </div>
@@ -492,6 +525,7 @@ function cerrarDia(final){
   if(v===""){ toast("Escribe el efectivo contado antes de cerrar"); return; }
   D.cierres[diaSel]={contado:num(v), sistema:final, nota:document.getElementById("notaCierre").value, cerradoEn:new Date().toLocaleString("es-CO")};
   guardar(); render(); toast("Día cerrado ✔");
+  setTimeout(()=>{ if(confirm("¿Enviar el reporte de cierre a tu correo?")) correoCierre(diaSel); },400);
 }
 function reabrir(){ if(!confirm("¿Reabrir este día para corregir movimientos?")) return; delete D.cierres[diaSel]; guardar(); render(); }
 
@@ -504,18 +538,20 @@ function nowHM(){ const d=new Date(); return String(d.getHours()).padStart(2,"0"
 function diaCerrado(f){ if(D.cierres[f]){ toast("Ese día está cerrado. Reábrelo para cambiarlo."); return true; } return false; }
 
 function formCliente(id, despues){
-  const c = id? cli(id) : {nombre:"",cedula:"",tel:"",dir:"",notas:""};
+  const c = id? cli(id) : {nombre:"",cedula:"",tel:"",dir:"",pagaduria:"",banco:"",notas:""};
   modal(`<h3>${id?"Editar":"Nuevo"} cliente</h3><div class="form">
   <div class="full"><label>Nombre completo *</label><input id="fNom" value="${esc(c.nombre)}"></div>
   <div><label>Cédula</label><input id="fCed" value="${esc(c.cedula)}"></div>
   <div><label>Teléfono</label><input id="fTel" value="${esc(c.tel)}"></div>
+  <div><label>Pagaduría</label><input id="fPag" list="lPag" value="${esc(c.pagaduria||"")}" placeholder="Colpensiones, Fiduprevisora..."><datalist id="lPag">${[...new Set(D.clientes.map(x=>x.pagaduria).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div>
+  <div><label>Banco</label><input id="fBan" value="${esc(c.banco||"")}" placeholder="Banco Popular..."></div>
   <div class="full"><label>Dirección</label><input id="fDir" value="${esc(c.dir)}"></div>
   <div class="full"><label>Notas</label><input id="fNot" value="${esc(c.notas)}"></div></div>
   <div class="actions"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn pri" id="okCli">Guardar</button></div>`);
   document.getElementById("okCli").onclick=()=>{
     const nombre=document.getElementById("fNom").value.trim(); if(!nombre){ toast("Escribe el nombre"); return; }
     if(D.clientes.some(x=>x.nombre.toLowerCase()===nombre.toLowerCase() && x.id!==id)){ toast("Ya existe un cliente con ese nombre"); return; }
-    const data={nombre,cedula:document.getElementById("fCed").value.trim(),tel:document.getElementById("fTel").value.trim(),dir:document.getElementById("fDir").value.trim(),notas:document.getElementById("fNot").value.trim()};
+    const data={nombre,cedula:document.getElementById("fCed").value.trim(),tel:document.getElementById("fTel").value.trim(),dir:document.getElementById("fDir").value.trim(),pagaduria:document.getElementById("fPag").value.trim(),banco:document.getElementById("fBan").value.trim(),notas:document.getElementById("fNot").value.trim()};
     let nid=id;
     if(id) Object.assign(c,data); else { nid="c"+(++D.seq.cli); D.clientes.push(Object.assign({id:nid},data)); }
     guardar(); cerrarModal(); toast("Cliente guardado"); if(despues) despues(nid); else render();
@@ -690,14 +726,14 @@ function vPrestamos(){
   if(filtroP.q) lista=lista.filter(x=>nomCli(x.p.clienteId).toLowerCase().includes(filtroP.q.toLowerCase())||String(x.p.n)===filtroP.q);
   lista.sort((a,b)=>b.p.n-a.p.n);
   const t=lista.reduce((a,{p,c})=>({m:a.m+p.monto,s:a.s+c.saldoCap,i:a.i+c.int,tp:a.tp+c.totalPend}),{m:0,s:0,i:0,tp:0});
-  const bE={"AL DÍA":"b-info","EN MORA":"b-bad","PAGADO":"b-ok"};
+  const bE=BADGE_ESTADO;
   return `<div class="card noprint"><div class="row">
-    <select style="width:auto" onchange="filtroP.estado=this.value;render()">${["ACTIVOS","AL DÍA","EN MORA","PAGADO","TODOS"].map(s=>`<option ${s===filtroP.estado?"selected":""}>${s}</option>`).join("")}</select>
+    <select style="width:auto" onchange="filtroP.estado=this.value;render()">${["ACTIVOS","AL DÍA","EN MORA","REFINANCIADO","JURÍDICO","PAGADO","TODOS"].map(s=>`<option ${s===filtroP.estado?"selected":""}>${s}</option>`).join("")}</select>
     <input style="max-width:280px" placeholder="Buscar cliente o N°" value="${esc(filtroP.q)}" onchange="filtroP.q=this.value;render()">
     <div class="grow"></div><button class="btn pri" onclick="diaSel=hoyISO();formPrestamo()">+ Préstamo</button></div></div>
-  <div class="card"><div class="tw"><table><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th class="n">Monto</th><th class="n">Tasa</th><th class="n">Plazo</th><th class="n">Cuota</th><th class="n">Pagadas</th><th>Próxima cuota</th><th class="n">Interés ganado</th><th class="n">Saldo capital</th><th class="n">Debe total</th><th>Estado</th></tr></thead><tbody>
-  ${lista.length?lista.map(({p,c})=>`<tr class="click" onclick="detallePrestamo('${p.id}')"><td>${p.n}</td><td>${fFecha(p.fecha)}</td><td>${esc(nomCli(p.clienteId))}</td><td class="n">${$$(p.monto)}</td><td class="n">${pct(p.tasa)}</td><td class="n">${p.plazo}</td><td class="n">${$$(c.cuota)}</td><td class="n">${c.cuotasPagadas}/${p.plazo}</td><td>${c.proxima?fFecha(c.proxima):"—"}</td><td class="n in">${$$(c.int)}</td><td class="n">${$$(c.saldoCap)}</td><td class="n"><b>${$$(c.totalPend)}</b></td><td><span class="badge ${bE[c.estado]}">${c.estado}${c.estado==="EN MORA"?" "+c.diasMora+"d":""}</span></td></tr>`).join(""):`<tr><td colspan="13" class="empty">No hay préstamos aquí</td></tr>`}
-  </tbody>${lista.length?`<tfoot><tr><td colspan="3">TOTAL (${lista.length})</td><td class="n">${$$(t.m)}</td><td colspan="5"></td><td class="n">${$$(t.i)}</td><td class="n">${$$(t.s)}</td><td class="n">${$$(t.tp)}</td><td></td></tr></tfoot>`:""}</table></div></div>`;
+  <div class="card"><div class="tw"><table><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Pagaduría</th><th class="n">Monto</th><th class="n">Tasa</th><th class="n">Plazo</th><th class="n">Cuota</th><th class="n">Pagadas</th><th>Próxima cuota</th><th class="n">Interés ganado</th><th class="n">Saldo capital</th><th class="n">Debe total</th><th>Estado</th></tr></thead><tbody>
+  ${lista.length?lista.map(({p,c})=>`<tr class="click" onclick="detallePrestamo('${p.id}')"><td>${p.n}</td><td>${fFecha(p.fecha)}</td><td>${esc(nomCli(p.clienteId))}</td><td>${esc(cli(p.clienteId)?.pagaduria||"")}</td><td class="n">${$$(p.monto)}</td><td class="n">${pct(p.tasa)}</td><td class="n">${p.plazo}</td><td class="n">${$$(c.cuota)}</td><td class="n">${c.cuotasPagadas}/${p.plazo}</td><td>${c.proxima?fFecha(c.proxima):"—"}</td><td class="n in">${$$(c.int)}</td><td class="n">${$$(c.saldoCap)}</td><td class="n"><b>${$$(c.totalPend)}</b></td><td><span class="badge ${bE[c.estado]}">${c.estado}${c.estado==="EN MORA"?" "+c.diasMora+"d":""}</span></td></tr>`).join(""):`<tr><td colspan="14" class="empty">No hay préstamos aquí</td></tr>`}
+  </tbody>${lista.length?`<tfoot><tr><td colspan="4">TOTAL (${lista.length})</td><td class="n">${$$(t.m)}</td><td colspan="5"></td><td class="n">${$$(t.i)}</td><td class="n">${$$(t.s)}</td><td class="n">${$$(t.tp)}</td><td></td></tr></tfoot>`:""}</table></div></div>`;
 }
 function detallePrestamo(id){
   const p=pre(id), c=calcPrestamo(p,"9999-12-31"), ch=calcPrestamo(p,hoyISO());
@@ -706,10 +742,12 @@ function detallePrestamo(id){
   const c0=cli(p.clienteId)||{};
   modal(`<h3>Préstamo N° ${p.n} · ${esc(c0.nombre||"")}</h3>
   <div class="row" style="gap:22px;margin-bottom:12px"><div>Monto<br><b>${$$(p.monto)}</b></div><div>Tasa<br><b>${pct(p.tasa)}</b></div><div>Cuota<br><b>${$$(c.cuota)}</b></div><div>Ganancia total<br><b class="in">${$$(c.it)}</b></div><div>Ha pagado<br><b>${$$(c.pagado)}</b></div><div>Debe<br><b>${$$(c.totalPend)}</b></div><div>Estado hoy<br><b>${ch.estado}</b></div></div>
-  <div class="hint">${esc(c0.tel?("Tel: "+c0.tel+" · "):"")}${esc(c0.dir||"")}${p.nota?" · "+esc(p.nota):""}</div>
+  <div class="hint">${[c0.cedula?"CC "+c0.cedula:"",c0.pagaduria?"Pagaduría: "+c0.pagaduria:"",c0.banco?"Banco: "+c0.banco:"",c0.tel?"Tel: "+c0.tel:"",c0.dir||"",p.nota||""].filter(Boolean).map(esc).join(" · ")}</div>
   <div class="split" style="margin-top:12px"><div><b>Plan de cuotas</b><div class="tw"><table><thead><tr><th>#</th><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th class="n">Cuota</th><th></th></tr></thead><tbody>${plan.join("")}</tbody></table></div></div>
   <div><b>Pagos recibidos</b><div class="tw"><table><thead><tr><th>Fecha</th><th class="n">Capital</th><th class="n">Interés</th><th>Nota</th></tr></thead><tbody>${c.pagos.length?c.pagos.sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(m=>`<tr><td>${fFecha(m.fecha)}</td><td class="n">${$$(m.capital)}</td><td class="n">${$$(m.interes)}</td><td>${esc(m.nota||"")}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">Sin pagos</td></tr>'}</tbody></table></div></div></div>
-  <div class="actions">${c.estado!=="PAGADO"?`<button class="btn grn" onclick="cerrarModal();formPago('${p.id}')">Registrar pago</button>`:""}<button class="btn" onclick="cerrarModal()">Cerrar</button></div>`, true);
+  <div class="row" style="margin-top:16px"><label style="margin:0">Estado especial</label>
+    <select style="width:auto" onchange="cambiarEstado('${p.id}',this.value)">${["","REFINANCIADO","JURÍDICO"].map(s=>`<option value="${s}" ${(p.estadoManual||"")===s?"selected":""}>${s||"Normal (automático)"}</option>`).join("")}</select></div>
+  <div class="actions"><button class="btn" onclick="proyeccionCredito('${p.id}')">🖨 Proyección formal</button><button class="btn" onclick="correoCredito('${p.id}')">Enviar por correo</button>${c.estado!=="PAGADO"?`<button class="btn grn" onclick="cerrarModal();formPago('${p.id}')">Registrar pago</button>`:""}<button class="btn" onclick="cerrarModal()">Cerrar</button></div>`, true);
 }
 
 /* ===================== VISTA: CLIENTES ===================== */
@@ -722,9 +760,116 @@ function vClientes(){
   lista.sort((a,b)=>b.int-a.int||a.c.nombre.localeCompare(b.c.nombre));
   const ti=lista.reduce((a,x)=>a+x.int,0);
   return `<div class="card noprint"><div class="row"><input style="max-width:300px" placeholder="Buscar nombre o cédula" value="${esc(qCli)}" onchange="qCli=this.value;render()"><div class="grow"></div><button class="btn pri" onclick="formCliente()">+ Cliente</button></div></div>
-  <div class="card"><h2>👥 Interés ganado por cliente</h2><div class="tw"><table><thead><tr><th>Cliente</th><th>Cédula</th><th>Teléfono</th><th class="n">Préstamos</th><th class="n">Total prestado</th><th class="n">Capital recuperado</th><th class="n">Interés ganado</th><th class="n">% del total</th><th class="n">Debe hoy</th><th>Mora</th><th></th></tr></thead><tbody>
-  ${lista.length?lista.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${esc(x.c.cedula)}</td><td>${esc(x.c.tel)}</td><td class="n">${x.n}</td><td class="n">${$$(x.prest)}</td><td class="n">${$$(x.cap)}</td><td class="n in">${$$(x.int)}</td><td class="n">${ti?pct(x.int/ti):"-"}</td><td class="n"><b>${$$(x.debe)}</b></td><td>${x.mora?`<span class="badge b-bad">${x.mora}</span>`:""}</td><td class="noprint"><button class="btn sm" onclick="formCliente('${x.c.id}')">Editar</button> <button class="btn sm" onclick="diaSel=hoyISO();formPrestamo('${x.c.id}')">Prestar</button></td></tr>`).join(""):`<tr><td colspan="11" class="empty">Aún no hay clientes. Toca “+ Cliente”.</td></tr>`}
+  <div class="card"><h2>👥 Interés ganado por cliente</h2><div class="tw"><table><thead><tr><th>Cliente</th><th>Cédula</th><th>Pagaduría</th><th>Teléfono</th><th class="n">Préstamos</th><th class="n">Total prestado</th><th class="n">Capital recuperado</th><th class="n">Interés ganado</th><th class="n">% del total</th><th class="n">Debe hoy</th><th>Mora</th><th></th></tr></thead><tbody>
+  ${lista.length?lista.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${esc(x.c.cedula)}</td><td>${esc(x.c.pagaduria||"")}</td><td>${esc(x.c.tel)}</td><td class="n">${x.n}</td><td class="n">${$$(x.prest)}</td><td class="n">${$$(x.cap)}</td><td class="n in">${$$(x.int)}</td><td class="n">${ti?pct(x.int/ti):"-"}</td><td class="n"><b>${$$(x.debe)}</b></td><td>${x.mora?`<span class="badge b-bad">${x.mora}</span>`:""}</td><td class="noprint"><button class="btn sm" onclick="formCliente('${x.c.id}')">Editar</button> <button class="btn sm" onclick="diaSel=hoyISO();formPrestamo('${x.c.id}')">Prestar</button></td></tr>`).join(""):`<tr><td colspan="12" class="empty">Aún no hay clientes. Toca “+ Cliente”.</td></tr>`}
   </tbody></table></div></div>`;
+}
+
+
+/* ===================== ESTRUCTURA DARMIN: estados, cartera, proyección, correos ===================== */
+const BADGE_ESTADO={"AL DÍA":"b-info","EN MORA":"b-bad","PAGADO":"b-ok","REFINANCIADO":"b-warn","JURÍDICO":"b-bad"};
+function cambiarEstado(id,v){ const p=pre(id); if(!p) return; if(v) p.estadoManual=v; else delete p.estadoManual; guardar(); render(); toast("Estado actualizado"); }
+function planCuotas(p){ const c=calcPrestamo(p,"9999-12-31"); const filas=[]; let saldo=p.monto, acum=0;
+  for(let k=1;k<=p.plazo;k++){ const ini=saldo; saldo=Math.max(0,saldo-c.capCuota); acum+=c.cuota;
+    filas.push({k,fecha:addMonths(p.fecha,k),ini,capital:c.capCuota,interes:c.im,cuota:c.cuota,fin:saldo,pagada:c.pagado+0.5>=acum}); }
+  return {c,filas}; }
+function proyeccionCredito(id){
+  const p=pre(id), c0=cli(p.clienteId)||{}, {c,filas}=planCuotas(p);
+  const w=window.open("","_blank"); if(!w){ toast("Permite ventanas emergentes para ver la proyección"); return; }
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Proyección crédito N° ${p.n} · ${esc(c0.nombre||"")}</title>
+  <style>body{font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;color:#1d1d1f;margin:0;background:#f5f5f7}
+  .hoja{max-width:820px;margin:24px auto;background:#fff;border-radius:20px;padding:40px 44px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e8e8ed;padding-bottom:18px}
+  .marca{display:flex;gap:12px;align-items:center}.marca img{width:44px;height:44px;border-radius:11px}
+  h1{font-size:26px;margin:0;letter-spacing:-.02em}h1 span{color:#86868b}.mut{color:#6e6e73;font-size:13px}
+  h2{font-size:15px;margin:24px 0 10px;letter-spacing:-.01em}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dato{background:#f5f5f7;border-radius:12px;padding:10px 14px}
+  .dato b{display:block;font-size:17px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+  th{color:#6e6e73;font-weight:600;text-align:right;padding:8px;border-bottom:1px solid #e8e8ed;font-size:12px}th:first-child,th:nth-child(2){text-align:left}
+  td{padding:8px;border-bottom:1px solid #f0f0f3;text-align:right}td:first-child,td:nth-child(2){text-align:left}
+  tfoot td{font-weight:700;background:#f5f5f7;border:0}
+  .firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px}.firmas div{border-top:1px solid #1d1d1f;padding-top:8px;font-size:13px}
+  .btns{max-width:820px;margin:0 auto;text-align:right}.btns button{background:#0071e3;color:#fff;border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin-left:8px}
+  @media print{body{background:#fff}.hoja{box-shadow:none;margin:0;border-radius:0}.btns{display:none}}</style></head><body>
+  <div class="btns" style="padding-top:18px"><button onclick="print()">Imprimir / Guardar PDF</button></div>
+  <div class="hoja"><div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png"><div><h1>BE <span>Wallet</span></h1><div class="mut">Proyección formal de crédito</div></div></div>
+  <div style="text-align:right"><div class="mut">Crédito N°</div><b style="font-size:22px">${p.n}</b><div class="mut">Emitido ${fFecha(hoyISO())}</div></div></div>
+  <h2>Cliente</h2><div class="grid"><div class="dato"><span class="mut">Nombre</span><b>${esc(c0.nombre||"")}</b></div><div class="dato"><span class="mut">Cédula</span><b>${esc(c0.cedula||"—")}</b></div><div class="dato"><span class="mut">Pagaduría</span><b>${esc(c0.pagaduria||"—")}</b></div>
+  <div class="dato"><span class="mut">Banco</span><b>${esc(c0.banco||"—")}</b></div><div class="dato"><span class="mut">Teléfono</span><b>${esc(c0.tel||"—")}</b></div><div class="dato"><span class="mut">Fecha desembolso</span><b>${fFecha(p.fecha)}</b></div></div>
+  <h2>Condiciones</h2><div class="grid"><div class="dato"><span class="mut">Monto prestado</span><b>${$$(p.monto)}</b></div><div class="dato"><span class="mut">Tasa mensual</span><b>${pct(p.tasa)}</b></div><div class="dato"><span class="mut">Plazo</span><b>${p.plazo} meses</b></div>
+  <div class="dato"><span class="mut">Cuota mensual</span><b>${$$(c.cuota)}</b></div><div class="dato"><span class="mut">Total intereses</span><b>${$$(c.it)}</b></div><div class="dato"><span class="mut">Total a pagar</span><b>${$$(c.total)}</b></div></div>
+  <h2>Plan de pagos</h2><table><thead><tr><th>#</th><th>Fecha</th><th>Saldo inicial</th><th>Capital</th><th>Interés</th><th>Cuota</th><th>Saldo final</th></tr></thead><tbody>
+  ${filas.map(r=>`<tr><td>${r.k}</td><td>${fFecha(r.fecha)}</td><td>${$$(r.ini)}</td><td>${$$(r.capital)}</td><td>${$$(r.interes)}</td><td><b>${$$(r.cuota)}</b></td><td>${$$(r.fin)}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td colspan="3">TOTAL</td><td>${$$(p.monto)}</td><td>${$$(c.it)}</td><td>${$$(c.total)}</td><td></td></tr></tfoot></table>
+  <p class="mut" style="margin-top:18px">Interés unificado: ${$$(c.im)} cada mes (monto × tasa mensual). La cuota es fija durante todo el plazo.</p>
+  <div class="firmas"><div>Firma del deudor<br><span class="mut">${esc(c0.nombre||"")} · CC ${esc(c0.cedula||"")}</span></div><div>Firma del acreedor<br><span class="mut">${esc(D.config.nombre)}</span></div></div></div></body></html>`);
+  w.document.close();
+}
+function destinatarios(){ return (D.config.correos||"").split(/[,;\s]+/).filter(x=>/@/.test(x)).join(","); }
+function abrirCorreo(asunto,cuerpo){
+  try{ navigator.clipboard.writeText(cuerpo); }catch(e){}
+  location.href="mailto:"+destinatarios()+"?subject="+encodeURIComponent(asunto)+"&body="+encodeURIComponent(cuerpo);
+  toast("Correo listo para enviar (el texto también quedó copiado)");
+}
+function correoCredito(id){ const p=pre(id), c0=cli(p.clienteId)||{}, {c,filas}=planCuotas(p);
+  abrirCorreo(`Crédito N° ${p.n} · ${c0.nombre||""}`,
+`CRÉDITO N° ${p.n}
+Cliente: ${c0.nombre||""}${c0.pagaduria?" · Pagaduría: "+c0.pagaduria:""}${c0.banco?" · Banco: "+c0.banco:""}
+Fecha: ${fFecha(p.fecha)}
+Monto: ${$$(p.monto)} · Tasa: ${pct(p.tasa)} mensual · Plazo: ${p.plazo} meses
+Cuota: ${$$(c.cuota)} · Total a pagar: ${$$(c.total)} · Ganancia: ${$$(c.it)}
+
+PLAN DE PAGOS
+${filas.map(r=>`${r.k}. ${fFecha(r.fecha)}  ${$$(r.cuota)}${r.pagada?"  (pagada)":""}`).join("\n")}
+
+Estado hoy: ${calcPrestamo(p,hoyISO()).estado} · Debe: ${$$(c.totalPend)}
+— BE Wallet`); }
+function textoDia(f){ const r=resumenDia(f), cob=cobrosDelDia(f), ci=D.cierres[f];
+  return `Caja inicial: ${$$(r.inicial)}
+Entradas: ${$$(r.entradas)}
+Salidas: ${$$(r.salidas)}
+Caja al cierre (sistema): ${$$(r.final)}
+Utilidad del día: ${$$(r.utilidad)}
+${ci?`Efectivo contado: ${$$(ci.contado)} · Diferencia: ${$$(ci.contado-ci.sistema)}${ci.nota?" · Nota: "+ci.nota:""}`:"Día sin cerrar"}
+
+Cobros pendientes a la fecha: ${cob.length}
+${cob.map(({p,c})=>`- ${nomCli(p.clienteId)} · N° ${p.n} · cuota ${$$(c.cuota)} · vencía ${fFecha(c.proxima)}`).join("\n")||"- Nadie"}`; }
+function correoCierre(f){ abrirCorreo(`Cierre de caja ${fFecha(f)} · BE Wallet`, `CIERRE DE CAJA · ${diaNombre(f)}\n\n`+textoDia(f)+`\n\n— BE Wallet`); }
+function correoApertura(f){ const cob=cobrosDelDia(f), t=totales(f);
+  abrirCorreo(`Apertura de caja ${fFecha(f)} · BE Wallet`, `APERTURA DE CAJA · ${diaNombre(f)}\n\nCaja disponible: ${$$(caja(f,false))}\nCartera por cobrar: ${$$(t.cartera)}\n\nHoy toca cobrar (${cob.length}):\n${cob.map(({p,c})=>`- ${nomCli(p.clienteId)} · cuota ${$$(c.cuota)}`).join("\n")||"- Nadie"}\n\n— BE Wallet`); }
+
+/* ---- Vista Cartera / Recaudo mensual (estructura Darmin) ---- */
+let mesCartera=null;
+function vCartera(){
+  const h=hoyISO(); if(!mesCartera) mesCartera=h.slice(0,7);
+  const ini=mesCartera+"-01", fin=addMonths(ini,1);
+  const cuotas=[]; for(const p of D.prestamos){ const {c,filas}=planCuotas(p); for(const r of filas) if(r.fecha>=ini && r.fecha<fin) cuotas.push({p,c,r}); }
+  cuotas.sort((a,b)=>a.r.fecha.localeCompare(b.r.fecha));
+  const esperado=cuotas.reduce((a,x)=>a+x.r.cuota,0);
+  const pagos=D.movs.filter(m=>m.tipo==="PAGO"&&m.fecha>=ini&&m.fecha<fin), recaudado=pagos.reduce((a,m)=>a+m.capital+m.interes,0);
+  const act=D.prestamos.map(p=>({p,x:calcPrestamo(p,h)})).filter(y=>y.x.estado!=="PAGADO");
+  const cartera=act.reduce((a,y)=>a+y.x.totalPend,0), mora=act.filter(y=>y.x.estado==="EN MORA");
+  const porPag={}; for(const y of act){ const k=cli(y.p.clienteId)?.pagaduria||"Sin pagaduría"; porPag[k]=porPag[k]||{n:0,saldo:0,cuota:0}; porPag[k].n++; porPag[k].saldo+=y.x.totalPend; porPag[k].cuota+=y.x.cuota; }
+  const pp=Object.entries(porPag).sort((a,b)=>b[1].saldo-a[1].saldo);
+  const porEst={}; for(const y of act){ porEst[y.x.estado]=(porEst[y.x.estado]||0)+1; }
+  return `<div class="kpis">
+    <div class="kpi big"><div class="l">Cartera por cobrar</div><div class="v">${$$(cartera)}</div></div>
+    <div class="kpi"><div class="l">Esperado en ${fMes(ini)}</div><div class="v">${$$(esperado)}</div></div>
+    <div class="kpi"><div class="l">Recaudado en ${fMes(ini)}</div><div class="v in">${$$(recaudado)}</div></div>
+    <div class="kpi"><div class="l">% de recaudo</div><div class="v">${esperado?pct(recaudado/esperado):"—"}</div></div>
+    <div class="kpi"><div class="l">Créditos en mora</div><div class="v ${mora.length?"out":""}">${mora.length}</div></div></div>
+  <div class="card noprint"><div class="row"><label style="margin:0">Mes</label><input type="month" style="width:auto" value="${mesCartera}" onchange="mesCartera=this.value||mesCartera;render()">
+    <div class="grow"></div><button class="btn" onclick="correoApertura(hoyISO())">Enviar apertura de caja</button><button class="btn" onclick="print()">🖨 Imprimir</button></div></div>
+  <div class="card"><h2>📅 Cuotas de ${fMes(ini)} <span class="muted" style="font-weight:400">(${cuotas.length})</span></h2><div class="tw"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Pagaduría</th><th class="n">Crédito</th><th class="n">Cuota #</th><th class="n">Valor</th><th>Estado</th></tr></thead><tbody>
+  ${cuotas.length?cuotas.map(({p,r})=>`<tr class="click" onclick="detallePrestamo('${p.id}')"><td>${fFecha(r.fecha)}</td><td>${esc(nomCli(p.clienteId))}</td><td>${esc(cli(p.clienteId)?.pagaduria||"")}</td><td class="n">N° ${p.n}</td><td class="n">${r.k}/${p.plazo}</td><td class="n">${$$(r.cuota)}</td><td>${r.pagada?'<span class="badge b-ok">PAGADA</span>':(r.fecha<h?'<span class="badge b-bad">VENCIDA</span>':'<span class="badge b-info">PENDIENTE</span>')}</td></tr>`).join(""):'<tr><td colspan="7" class="empty">No hay cuotas en este mes</td></tr>'}
+  </tbody>${cuotas.length?`<tfoot><tr><td colspan="5">TOTAL</td><td class="n">${$$(esperado)}</td><td></td></tr></tfoot>`:""}</table></div></div>
+  <div class="split"><div class="card"><h2>🧾 Cartera por pagaduría</h2><div class="tw"><table><thead><tr><th>Pagaduría</th><th class="n">Créditos</th><th class="n">Cuota mensual</th><th class="n">Saldo</th></tr></thead><tbody>
+  ${pp.length?pp.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${$$(v.cuota)}</td><td class="n"><b>${$$(v.saldo)}</b></td></tr>`).join(""):'<tr><td colspan="4" class="empty">Sin créditos activos</td></tr>'}
+  </tbody>${pp.length?`<tfoot><tr><td>TOTAL</td><td class="n">${act.length}</td><td class="n">${$$(pp.reduce((a,[,v])=>a+v.cuota,0))}</td><td class="n">${$$(cartera)}</td></tr></tfoot>`:""}</table></div></div>
+  <div class="card"><h2>🚦 Créditos por estado</h2><div class="tw"><table><thead><tr><th>Estado</th><th class="n">Créditos</th></tr></thead><tbody>
+  ${Object.keys(porEst).length?Object.entries(porEst).map(([k,v])=>`<tr><td><span class="badge ${BADGE_ESTADO[k]||"b-info"}">${k}</span></td><td class="n">${v}</td></tr>`).join(""):'<tr><td colspan="2" class="empty">Sin créditos activos</td></tr>'}
+  </tbody>${Object.keys(porEst).length?`<tfoot><tr><td>TOTAL</td><td class="n">${act.length}</td></tr></tfoot>`:""}</table></div></div></div>`;
 }
 
 /* ===================== VISTA: GASTOS ===================== */
@@ -843,6 +988,7 @@ function vAjustes(){
     <div><label>Capital inicial</label><input id="cCap" type="number" step="100000" value="${c.capital}"></div>
     <div><label>Tasa mensual por defecto (%)</label><input id="cTas" type="number" step="0.5" value="${c.tasa*100}"></div>
     <div><label>Plazo máximo (meses)</label><input id="cPla" type="number" min="1" value="${c.plazoMax}"></div>
+    <div class="full"><label>Correos para reportes (separados por coma)</label><input id="cCor" value="${esc(c.correos||"")}"></div>
     </div><div class="hint" style="margin-top:8px">Interés unificado: monto × tasa mensual, el mismo cada mes. Ej.: $1.000.000 a 10 meses al 12% = cuota $220.000.</div>
     <div class="actions"><button class="btn pri" onclick="guardarConfig()">Guardar</button></div></div>
   <div class="card"><h2>💾 Respaldo de datos</h2>
@@ -858,7 +1004,7 @@ function vAjustes(){
   </div></div>`;
 }
 function guardarConfig(){ const c=D.config; c.nombre=document.getElementById("cNom").value.trim()||c.nombre; c.capital=num(document.getElementById("cCap").value);
-  c.tasa=num(document.getElementById("cTas").value)/100; c.plazoMax=Math.max(1,Math.round(num(document.getElementById("cPla").value))); guardar(); render(); toast("Configuración guardada"); }
+  c.tasa=num(document.getElementById("cTas").value)/100; c.plazoMax=Math.max(1,Math.round(num(document.getElementById("cPla").value))); c.correos=document.getElementById("cCor").value.trim(); guardar(); render(); toast("Configuración guardada"); }
 function respaldo(){ D.config.ultimoRespaldo=new Date().toISOString(); guardar(); descargar(`Respaldo_Libro_Diario_${hoyISO()}.json`, JSON.stringify(D,null,1), "application/json"); render(); toast("Respaldo descargado ✔"); }
 function restaurar(file){ if(!file) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.config||!Array.isArray(d.prestamos)) throw 0;
   if(!confirm(`Esto reemplaza los datos actuales por el respaldo (${d.prestamos.length} préstamos). ¿Seguir?`)) return; D=Object.assign(structuredClone(DEF),d); guardar(); render(); toast("Respaldo restaurado ✔"); }catch(e){ toast("Ese archivo no es un respaldo válido"); } }; r.readAsText(file); }
