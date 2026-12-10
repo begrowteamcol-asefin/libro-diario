@@ -564,11 +564,11 @@ function setRango(k){ const h=hoyISO(); const d=parse(h);
   if(k==="todo"){ const fs=[...D.prestamos.map(p=>p.fecha),...D.movs.map(m=>m.fecha)].sort(); rango={desde:fs[0]||h,hasta:h>(fs.at(-1)||h)?h:fs.at(-1)}; }
   render(); }
 function csv(rows){ return "﻿"+rows.map(r=>r.map(v=>{ v=String(v??""); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(";")).join("\r\n"); }
-function bajar(nombre, contenido, tipo){ const b=new Blob([contenido],{type:tipo}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function descargar(nombre, contenido, tipo){ const b=new Blob([contenido],{type:tipo}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
 function exportarDiario(){ const {mov,conMov}=window._diario;
   const r=[["LIBRO DIARIO",D.config.nombre,"Del "+fFecha(rango.desde)+" al "+fFecha(rango.hasta)],[],["Fecha","Tipo","Detalle","Entrada","Salida","Saldo caja"],...mov.map(m=>[fFecha(m.fecha),m.tipo,m.det,Math.round(m.ent),Math.round(m.sal),Math.round(m.saldo)]),[],["CIERRES DIARIOS"],["Fecha","Caja inicial","Entradas","Salidas","Caja cierre","Contado","Diferencia","Utilidad"],
     ...conMov.map(({d,r:x})=>{ const ci=D.cierres[d]; return [fFecha(d),Math.round(x.inicial),Math.round(x.entradas),Math.round(x.salidas),Math.round(x.final),ci?Math.round(ci.contado):"",ci?Math.round(ci.contado-x.final):"",Math.round(x.utilidad)]; })];
-  bajar(`Libro_Diario_${rango.desde}_a_${rango.hasta}.csv`, csv(r), "text/csv;charset=utf-8"); toast("Archivo descargado"); }
+  descargar(`Libro_Diario_${rango.desde}_a_${rango.hasta}.csv`, csv(r), "text/csv;charset=utf-8"); toast("Archivo descargado"); }
 
 /* ===================== VISTA: PRÉSTAMOS ===================== */
 let filtroP={estado:"ACTIVOS",q:""};
@@ -749,7 +749,7 @@ function vAjustes(){
 }
 function guardarConfig(){ const c=D.config; c.nombre=document.getElementById("cNom").value.trim()||c.nombre; c.capital=num(document.getElementById("cCap").value);
   c.tasa=num(document.getElementById("cTas").value)/100; c.plazoMax=Math.max(1,Math.round(num(document.getElementById("cPla").value))); guardar(); render(); toast("Configuración guardada"); }
-function respaldo(){ D.config.ultimoRespaldo=new Date().toISOString(); guardar(); bajar(`Respaldo_Libro_Diario_${hoyISO()}.json`, JSON.stringify(D,null,1), "application/json"); render(); toast("Respaldo descargado ✔"); }
+function respaldo(){ D.config.ultimoRespaldo=new Date().toISOString(); guardar(); descargar(`Respaldo_Libro_Diario_${hoyISO()}.json`, JSON.stringify(D,null,1), "application/json"); render(); toast("Respaldo descargado ✔"); }
 function restaurar(file){ if(!file) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.config||!Array.isArray(d.prestamos)) throw 0;
   if(!confirm(`Esto reemplaza los datos actuales por el respaldo (${d.prestamos.length} préstamos). ¿Seguir?`)) return; D=Object.assign(structuredClone(DEF),d); guardar(); render(); toast("Respaldo restaurado ✔"); }catch(e){ toast("Ese archivo no es un respaldo válido"); } }; r.readAsText(file); }
 function borrarTodo(){ const t=prompt('Esto borra TODO. Escribe BORRAR para confirmar (descarga un respaldo antes).'); if(t!=="BORRAR") return; D=structuredClone(DEF); guardar(); render(); toast("Datos borrados"); }
