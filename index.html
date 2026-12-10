@@ -97,6 +97,32 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
 .cred-kpi div{border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12.5px;color:var(--mute)}
 .cred-kpi b{display:block;color:var(--ink);font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
 .barra{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.barra i{display:block;height:100%;background:linear-gradient(90deg,#ff8a4c,#EA5228)}
+.graficos{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1.4fr);gap:16px;margin-bottom:22px}
+.graficos .g-card:nth-child(3){grid-column:1/-1}
+@media(max-width:860px){.graficos{grid-template-columns:1fr}}
+.g-card{background:var(--card);border-radius:22px;padding:20px 22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);min-width:0}
+.g-tit{font-weight:700;font-size:15px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.g-tit span{color:var(--mute);font-weight:500;font-size:12.5px}
+.g-donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.g-anillo{width:150px;height:150px;flex:none}
+.g-big{font-size:26px;font-weight:700;fill:var(--ink);letter-spacing:-.03em}.g-sm{font-size:11px;fill:var(--mute)}
+.g-arco{animation:gArco 1.1s cubic-bezier(.2,.8,.2,1) both}@keyframes gArco{from{stroke-dasharray:0 999}}
+.g-ley{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin:7px 0;min-width:200px}
+.g-ley i,.g-leyrow i{width:10px;height:10px;border-radius:3px;display:inline-block}.g-ley b{color:var(--ink);font-variant-numeric:tabular-nums}
+.g-leyrow{display:flex;gap:16px;font-size:12.5px;color:var(--mute);margin-top:8px;flex-wrap:wrap}.g-leyrow span{display:inline-flex;align-items:center;gap:6px}
+.g-scroll{overflow-x:auto}.g-scroll svg{width:100%;height:auto;display:block}
+.g-eje{font-size:10.5px;fill:var(--mute)}.g-hoy{fill:var(--be);font-weight:700}.g-val{font-size:11.5px;font-weight:700;fill:var(--ink)}
+.g-bar:hover rect:not([fill=transparent]){filter:brightness(1.08)}.g-bar:hover>rect[fill=transparent]{fill:rgba(0,0,0,.035)}
+.g-pt:hover circle:nth-child(2){r:6.5}
+.g-trazo{stroke-dasharray:2000;animation:gTrazo 1.4s ease-out both}@keyframes gTrazo{from{stroke-dashoffset:2000}to{stroke-dashoffset:0}}
+.ficha-av.con-foto{padding:0;overflow:hidden}.ficha-av img{width:100%;height:100%;object-fit:cover}
+.fotos-grid>.hint{grid-column:1/-1}
+.fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.foto-item{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;transition:transform .2s,box-shadow .2s}
+.foto-item:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.1)}
+.foto-item img{width:100%;height:120px;object-fit:cover;display:block;background:#f5f5f7}.foto-item.firma img,.foto-item.huella img{object-fit:contain;background:#fff}
+.foto-item figcaption{padding:8px 10px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:6px}.foto-item figcaption span{color:var(--mute);font-weight:500}
+.cam-box{background:#111;border-radius:14px;overflow:hidden;min-height:220px;display:grid;place-items:center;position:relative}
+.cam-box video,.cam-box img{width:100%;max-height:58vh;object-fit:contain;display:block}.cam-box #camMsg{position:absolute;color:#ddd;padding:20px;text-align:center}
+.firma-pad{width:100%;height:240px;border:1.5px dashed #a1a1a6;border-radius:14px;background:#fff;touch-action:none;cursor:crosshair;display:block}
 .nombre-link{cursor:pointer;color:var(--ink)}.nombre-link:hover{color:var(--be);text-decoration:underline}
 .hint{color:var(--mute);font-size:12.5px}
 .muted{color:var(--mute)}
@@ -599,7 +625,7 @@ function reabrir(){ if(!confirm("¿Reabrir este día para corregir movimientos?"
 
 /* ===================== FORMULARIOS ===================== */
 function modal(html, wide){ const m=document.getElementById("modal"); m.className="modal"+(wide?" wide":""); m.innerHTML=html; iconizar(m); document.getElementById("mbg").classList.add("show"); const f=m.querySelector("input,select"); if(f) f.focus(); }
-function cerrarModal(){ document.getElementById("mbg").classList.remove("show"); }
+function cerrarModal(){ if(typeof pararCam==="function") pararCam(); document.getElementById("mbg").classList.remove("show"); }
 document.getElementById("mbg").addEventListener("mousedown",e=>{ if(e.target.id==="mbg") cerrarModal(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") cerrarModal(); });
 function nowHM(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0"); }
@@ -948,7 +974,115 @@ function vFicha(){
     <div class="row" style="gap:26px"><div>Total prestado<br><b style="font-size:20px">${$$(tot.prest)}</b></div><div>Le falta por pagar<br><b style="font-size:20px;color:var(--be)">${$$(tot.debe)}</b></div><div>Interés ganado<br><b class="in" style="font-size:20px">${$$(tot.int)}</b></div></div></div>
     <div class="ficha-datos">${D2("Teléfono",c0.tel)}${D2("Dirección",c0.dir)}${D2("Banco",c0.banco)}${D2("Asesor",c0.asesor)}${D2("Referencia 1",ref(r1))}${D2("Referencia 2",ref(r2))}${D2("Fiador",[fi.nombre,fi.cedula?"CC "+fi.cedula:"",fi.tel].filter(Boolean).join(" · "))}${c0.notas?D2("Notas",c0.notas):""}</div>
     ${(!r1.nombre||!r2.nombre||!fi.nombre||!c0.asesor)?`<div class="hint" style="margin-top:10px">Faltan datos (referencias, fiador o asesor). <a href="#" onclick="formCliente('${c0.id}',()=>render());return false">Completarlos</a></div>`:""}</div>
-  ${ps.length?ps.map(tarjeta).join(""):`<div class="card"><p class="empty">Este cliente aún no tiene préstamos.</p></div>`}`;
+  ${graficosCliente(ps,h)}
+  <div class="card"><div class="cred-head"><h2 style="margin:0">Fotos, huella y firma</h2>
+    <div class="row"><button class="btn sm" onclick="capturarFoto('${c0.id}','foto')">Foto del cliente</button><button class="btn sm" onclick="capturarFoto('${c0.id}','cedula_frente')">Cédula frente</button><button class="btn sm" onclick="capturarFoto('${c0.id}','cedula_reverso')">Cédula reverso</button><button class="btn sm" onclick="capturarFoto('${c0.id}','huella')">Huella</button><button class="btn pri sm" onclick="padFirma('${c0.id}')">Firma</button><button class="btn sm" onclick="capturarFoto('${c0.id}','otro')">Otro documento</button></div></div>
+    <div id="fotosBox" class="fotos-grid"><span class="hint">Cargando…</span></div></div>
+  ${ps.length?ps.map(tarjeta).join(""):`<div class="card"><p class="empty">Este cliente aún no tiene préstamos.</p></div>`}`
+  + (setTimeout(()=>cargarFotos(c0.id),0),"");
+}
+
+/* ===================== GRÁFICOS DE LA FICHA ===================== */
+/* colores de estado: pagado = verde, vencido = rojo, por vencer = gris (siempre con texto y leyenda, nunca solo color) */
+const GC={ok:"#1f8a4c",bad:"#d70015",pend:"#b8b8be",line:"#EA5228"};
+function mesCorto(ym){ const [y,m]=ym.split("-").map(Number); return ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][m-1]+" "+String(y).slice(2); }
+function graficosCliente(ps,h){
+  if(!ps.length) return "";
+  // 1) cuotas por mes y estado
+  const meses={}; let pagado=0, vencido=0, porVencer=0;
+  for(const {p,x,f} of ps){ pagado+=f.pagado; let acum=0;
+    for(let k=1;k<=p.plazo;k++){ acum+=f.cuota; const fe=fechaCuota(p,k), pag=f.pagado+0.5>=acum;
+      if(x.cerrado && !pag) continue;
+      const st=pag?"ok":(fe<h?"bad":"pend"); const ym=fe.slice(0,7); (meses[ym]=meses[ym]||{ok:0,bad:0,pend:0})[st]+=f.cuota;
+      if(!pag){ if(fe<h) vencido+=f.cuota; else porVencer+=f.cuota; } } }
+  const totPlan=pagado+vencido+porVencer;
+  // anillo
+  const R=54, C=2*Math.PI*R; let off=0;
+  const seg=(v,col)=>{ if(v<=0) return ""; const L=v/totPlan*C, gap=totPlan&&v<totPlan?2:0; const s=`<circle r="${R}" cx="70" cy="70" fill="none" stroke="${col}" stroke-width="16" stroke-dasharray="${Math.max(0,L-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" class="g-arco"><title>${$$(v)}</title></circle>`; off+=L; return s; };
+  const pctP=totPlan?Math.round(pagado/totPlan*100):0;
+  const anillo=`<svg viewBox="0 0 140 140" class="g-anillo"><circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--line)" stroke-width="16"/>${seg(pagado,GC.ok)}${seg(vencido,GC.bad)}${seg(porVencer,GC.pend)}<text x="70" y="68" text-anchor="middle" class="g-big">${pctP}%</text><text x="70" y="86" text-anchor="middle" class="g-sm">pagado</text></svg>`;
+  const ley=[["Pagado",pagado,GC.ok],["Vencido sin pagar",vencido,GC.bad],["Por vencer",porVencer,GC.pend]].map(([l,v,c])=>`<div class="g-ley"><i style="background:${c}"></i><span>${l}</span><b>${$$(v)}</b></div>`).join("");
+  // 2) barras por mes (apiladas: pagado abajo, vencido, por vencer)
+  const ks=Object.keys(meses).sort(); const maxM=Math.max(1,...ks.map(k=>meses[k].ok+meses[k].bad+meses[k].pend));
+  const W=Math.max(320,ks.length*44), H=170, bw=Math.min(26,W/ks.length-12), base=H-24, esc_=v=>v/maxM*(base-14);
+  const hoyYM=h.slice(0,7);
+  const barras=ks.map((k,i)=>{ const m=meses[k], x=i*(W/ks.length)+(W/ks.length-bw)/2; let y=base; let out="";
+    for(const st of ["ok","bad","pend"]){ const v=m[st]; if(v<=0) continue; const hh=Math.max(2,esc_(v)); y-=hh; out+=`<rect x="${x}" y="${y+1}" width="${bw}" height="${Math.max(1,hh-2)}" rx="4" fill="${GC[st]}"/>`; }
+    return `<g class="g-bar"><rect x="${i*(W/ks.length)}" y="0" width="${W/ks.length}" height="${H}" fill="transparent"/>${out}<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" class="g-eje${k===hoyYM?" g-hoy":""}">${mesCorto(k)}</text><title>${mesCorto(k)} · Pagado ${$$(m.ok)} · Vencido ${$$(m.bad)} · Por vencer ${$$(m.pend)}</title></g>`; }).join("");
+  // 3) saldo proyectado: lo que debe hoy y cómo baja si paga a tiempo
+  const futuras={}; for(const {p,x,f} of ps){ if(x.estado==="PAGADO") continue; let acum=0; for(let k=1;k<=p.plazo;k++){ acum+=f.cuota; if(f.pagado+0.5>=acum) continue; const fe=fechaCuota(p,k); const ym=fe<h?hoyYM:fe.slice(0,7); futuras[ym]=(futuras[ym]||0)+f.cuota; } }
+  const debeHoy=ps.reduce((a,y)=>a+(y.x.estado==="PAGADO"?0:y.x.totalPend),0);
+  let s=debeHoy; const pts=[{l:"Hoy",v:s}]; for(const k of Object.keys(futuras).sort()){ s=Math.max(0,s-futuras[k]); pts.push({l:mesCorto(k),v:s}); }
+  let curva="";
+  if(debeHoy>0 && pts.length>1){ const LW=Math.max(1000,pts.length*64), LH=230, mx=Math.max(...pts.map(p=>p.v))||1, X=i=>40+i*(LW-80)/(pts.length-1), Y=v=>34+(1-v/mx)*(LH-70);
+    const d=pts.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ");
+    curva=`<div class="g-card"><div class="g-tit">Cómo baja lo que debe<span>si paga a tiempo</span></div><div class="g-scroll"><svg viewBox="0 0 ${LW} ${LH}" style="min-width:${LW}px" class="g-linea">
+      <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${GC.line}" stop-opacity=".28"/><stop offset="1" stop-color="${GC.line}" stop-opacity="0"/></linearGradient></defs>
+      <line x1="16" x2="${LW-16}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>
+      <path d="${d} L${X(pts.length-1)},${Y(0)} L${X(0)},${Y(0)} Z" fill="url(#gArea)"/><path d="${d}" fill="none" stroke="${GC.line}" stroke-width="2.5" stroke-linejoin="round" class="g-trazo"/>
+      ${pts.map((p,i)=>`<g class="g-pt"><circle cx="${X(i)}" cy="${Y(p.v)}" r="14" fill="transparent"/><circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#fff" stroke="${GC.line}" stroke-width="2"/><text x="${X(i)}" y="${LH-8}" text-anchor="middle" class="g-eje">${p.l}</text>${i===0||i===pts.length-1?`<text x="${X(i)}" y="${Y(p.v)-12}" text-anchor="${i===0?"start":"end"}" class="g-val">${$$(p.v)}</text>`:""}<title>${p.l}: debe ${$$(p.v)}</title></g>`).join("")}
+    </svg></div></div>`; }
+  return `<div class="graficos">
+    <div class="g-card"><div class="g-tit">Avance de pago<span>todos sus créditos</span></div><div class="g-donut">${anillo}<div>${ley}</div></div></div>
+    <div class="g-card"><div class="g-tit">Cuotas mes a mes<span>pasa el mouse por cada mes</span></div><div class="g-scroll"><svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px">${barras}</svg></div>
+      <div class="g-leyrow"><span><i style="background:${GC.ok}"></i>Pagada</span><span><i style="background:${GC.bad}"></i>Vencida</span><span><i style="background:${GC.pend}"></i>Por vencer</span></div></div>
+    ${curva}</div>`;
+}
+
+/* ===================== FOTOS · HUELLA · FIRMA (tabla aparte en la nube) ===================== */
+const FOTOS={}; const TIPO_FOTO={foto:"Foto del cliente",cedula_frente:"Cédula (frente)",cedula_reverso:"Cédula (reverso)",huella:"Huella",firma:"Firma",otro:"Documento"};
+async function rpcFotos(fn,args){ if(!sb) throw new Error("sin conexión"); if(!sesion && !PIN) throw new Error("entra con tu clave para ver las fotos"); const {data,error}=await sb.rpc(fn,Object.assign({p_pin:PIN||null},args)); if(error) throw error; if(data&&data.ok===false) throw new Error(data.error==="pin"?"Clave incorrecta":data.error==="imagen"?"Imagen muy grande":data.error); return data; }
+async function fotosDe(cid,forzar){ if(FOTOS[cid]&&!forzar) return FOTOS[cid]; const d=await rpcFotos("fotos_lista",{p_cliente:cid}); FOTOS[cid]=d.lista||[]; return FOTOS[cid]; }
+async function cargarFotos(cid){
+  const box=document.getElementById("fotosBox"); if(!box) return;
+  let lista; try{ lista=await fotosDe(cid,true); }catch(e){ box.innerHTML=`<span class="hint">No se pudieron cargar las fotos (${esc(e.message)}).</span>`; return; }
+  if(cliSel!==cid || !document.getElementById("fotosBox")) return;
+  const foto=lista.filter(f=>f.tipo==="foto").at(-1); const av=document.querySelector(".ficha-av"); if(av&&foto){ av.innerHTML=`<img src="${foto.img}" alt="">`; av.classList.add("con-foto"); }
+  box.innerHTML = lista.length ? lista.map(f=>`<figure class="foto-item ${f.tipo}" onclick="verFoto('${cid}',${f.id})"><img src="${f.img}" alt=""><figcaption>${TIPO_FOTO[f.tipo]||f.tipo}<span>${fFecha(String(f.creado).slice(0,10))}</span></figcaption></figure>`).join("")
+    : `<span class="hint">Aún no hay fotos. Toma la foto del cliente, su cédula, la huella y la firma con los botones de arriba.</span>`;
+}
+function verFoto(cid,id){ const f=(FOTOS[cid]||[]).find(x=>x.id===id); if(!f) return;
+  modal(`<h3>${TIPO_FOTO[f.tipo]||"Foto"} · ${esc(cli(cid)?.nombre||"")}</h3><div style="text-align:center;background:#f5f5f7;border-radius:14px;padding:10px"><img src="${f.img}" style="max-width:100%;max-height:62vh;border-radius:10px"></div>
+  <div class="actions"><button class="btn" style="color:var(--bad)" id="fBor">Borrar</button><a class="btn" href="${f.img}" download="${f.tipo}_${esc((cli(cid)?.nombre||"cliente").replace(/\s+/g,"_"))}.${f.img.startsWith("data:image/png")?"png":"jpg"}">Descargar</a><button class="btn pri" onclick="cerrarModal()">Cerrar</button></div>`, true);
+  document.getElementById("fBor").onclick=async()=>{ if(!confirm("¿Borrar esta imagen? No se puede recuperar.")) return; try{ await rpcFotos("foto_borrar",{p_id:id}); cerrarModal(); toast("Borrada"); cargarFotos(cid); }catch(e){ toast("No se pudo borrar: "+e.message); } };
+}
+/* comprime: máx 1100 px, JPEG; la huella pasa a gris con más contraste para que se lea impresa */
+function comprimir(src,tipo){ return new Promise((ok,mal)=>{ const im=new Image(); im.onload=()=>{ const max=tipo==="huella"?700:1100, k=Math.min(1,max/Math.max(im.width,im.height));
+  const cv=document.createElement("canvas"); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); const g=cv.getContext("2d");
+  if(tipo==="huella") g.filter="grayscale(1) contrast(1.8) brightness(1.08)"; g.drawImage(im,0,0,cv.width,cv.height); ok(cv.toDataURL("image/jpeg",0.72)); }; im.onerror=mal; im.src=src; }); }
+async function guardarFoto(cid,tipo,dataUrl){ try{ await rpcFotos("foto_guardar",{p_cliente:cid,p_tipo:tipo,p_img:dataUrl}); toast((TIPO_FOTO[tipo]||"Foto")+" guardada ✔"); cerrarModal(); delete FOTOS[cid]; if(vista==="ficha"&&cliSel===cid) cargarFotos(cid); }catch(e){ toast("No se pudo guardar: "+e.message); } }
+let camStream=null;
+function pararCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+function capturarFoto(cid,tipo){
+  const tip = tipo==="huella" ? "Pon el dedo índice derecho con tinta sobre papel blanco y tómale foto a la huella, bien cerca y con buena luz." : tipo.startsWith("cedula") ? "Pon la cédula sobre una mesa y que se vea completa." : "Que la cara se vea de frente y con buena luz.";
+  modal(`<h3>${TIPO_FOTO[tipo]} · ${esc(cli(cid)?.nombre||"")}</h3><p class="hint">${tip}</p>
+  <div class="cam-box"><video id="camV" autoplay playsinline muted></video><img id="camI" alt="" style="display:none"><div id="camMsg" class="hint">Abriendo la cámara…</div></div>
+  <input type="file" id="camF" accept="image/*" capture="environment" style="display:none">
+  <div class="actions"><button class="btn" onclick="pararCam();cerrarModal()">Cancelar</button><button class="btn" onclick="document.getElementById('camF').click()">Subir desde archivo</button><button class="btn" id="camOtra" style="display:none">Repetir</button><button class="btn pri" id="camDisp">Tomar foto</button><button class="btn grn" id="camOk" style="display:none">Guardar</button></div>`, true);
+  const v=document.getElementById("camV"), I=document.getElementById("camI"), msg=document.getElementById("camMsg"), bD=document.getElementById("camDisp"), bOk=document.getElementById("camOk"), bR=document.getElementById("camOtra");
+  let lista=null;
+  const mostrar=async src=>{ lista=await comprimir(src,tipo); I.src=lista; I.style.display="block"; v.style.display="none"; msg.textContent=""; bD.style.display="none"; bOk.style.display=""; bR.style.display=""; pararCam(); };
+  const abrir=async()=>{ I.style.display="none"; v.style.display="block"; bD.style.display=""; bOk.style.display="none"; bR.style.display="none"; lista=null;
+    try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:tipo==="foto"?"user":"environment",width:{ideal:1920},height:{ideal:1080}}}); v.srcObject=camStream; msg.textContent=""; }
+    catch(e){ v.style.display="none"; bD.style.display="none"; msg.innerHTML="No hay cámara disponible o no diste permiso. Usa <b>Subir desde archivo</b>."; } };
+  bD.onclick=()=>{ if(!v.videoWidth) return; const cv=document.createElement("canvas"); cv.width=v.videoWidth; cv.height=v.videoHeight; cv.getContext("2d").drawImage(v,0,0); mostrar(cv.toDataURL("image/jpeg",0.92)); };
+  bR.onclick=abrir; bOk.onclick=()=>{ if(lista) guardarFoto(cid,tipo,lista); };
+  document.getElementById("camF").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>mostrar(r.result); r.readAsDataURL(f); };
+  abrir();
+}
+/* firma con el dedo o el mouse */
+function padFirma(cid){
+  modal(`<h3>Firma · ${esc(cli(cid)?.nombre||"")}</h3><p class="hint">Que el cliente firme con el dedo (celular o tableta) o con el mouse.</p>
+  <canvas id="fCan" class="firma-pad"></canvas>
+  <div class="actions"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn" id="fLim">Borrar y repetir</button><button class="btn grn" id="fOk">Guardar firma</button></div>`, true);
+  const cv=document.getElementById("fCan"), g=cv.getContext("2d"); const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=r.width*dpr; cv.height=r.height*dpr; g.scale(dpr,dpr); g.lineWidth=2.6; g.lineCap="round"; g.lineJoin="round"; g.strokeStyle="#0b1f4d";
+  let dib=false, hay=false, ult=null; const pos=e=>{ const b=cv.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top]; };
+  cv.onpointerdown=e=>{ dib=true; hay=true; ult=pos(e); cv.setPointerCapture(e.pointerId); g.beginPath(); g.arc(ult[0],ult[1],1.2,0,7); g.fillStyle=g.strokeStyle; g.fill(); };
+  cv.onpointermove=e=>{ if(!dib) return; const p=pos(e); g.beginPath(); g.moveTo(ult[0],ult[1]); const mx=(ult[0]+p[0])/2, my=(ult[1]+p[1])/2; g.quadraticCurveTo(ult[0],ult[1],mx,my); g.lineTo(p[0],p[1]); g.stroke(); ult=p; };
+  cv.onpointerup=cv.onpointercancel=()=>{ dib=false; };
+  document.getElementById("fLim").onclick=()=>{ g.clearRect(0,0,cv.width,cv.height); hay=false; };
+  document.getElementById("fOk").onclick=()=>{ if(!hay) return toast("Falta la firma"); guardarFoto(cid,"firma",cv.toDataURL("image/png")); };
 }
 
 /* ===================== ESTRUCTURA DARMIN: estados, cartera, proyección, correos ===================== */
@@ -960,7 +1094,12 @@ function planCuotas(p){ const c=calcPrestamo(p,"9999-12-31"); const filas=[]; le
   return {c,filas}; }
 function proyeccionCredito(id){ const p=pre(id); if(p) hojaProyeccion(p,{}); }
 /* hoja imprimible: sirve para un crédito guardado o para un borrador (simulación sin guardar) */
-function hojaProyeccion(p, opt){
+async function hojaProyeccion(p, opt){
+  const w=window.open("","_blank"); if(!w){ toast("Permite ventanas emergentes para ver la proyección"); return; }
+  w.document.write('<p style="font-family:Segoe UI,Arial;padding:30px;color:#6e6e73">Preparando la proyección…</p>');
+  let fx=[]; try{ fx=await fotosDe(p.clienteId); }catch(e){}
+  const firmaImg=fx.filter(f=>f.tipo==="firma").at(-1)?.img, huellaImg=fx.filter(f=>f.tipo==="huella").at(-1)?.img, fotoImg=fx.filter(f=>f.tipo==="foto").at(-1)?.img;
+  w.document.open();
   const c0=cli(p.clienteId)||{}, borr=!!opt.borrador;
   const c=(()=>{ const im=p.monto*p.tasa, it=im*p.plazo, total=p.monto+it; return {im,it,total,cuota:total/p.plazo,capCuota:p.monto/p.plazo}; })();
   const real = borr?null:calcPrestamo(p,hoyISO());
@@ -968,7 +1107,6 @@ function hojaProyeccion(p, opt){
   const r1=c0.ref1||{}, r2=c0.ref2||{}, fi=c0.fiador||{}, op=p.operacion;
   const D2=(l,v)=>`<div class="dato"><span class="mut">${l}</span><b>${v?esc(v):"&nbsp;"}</b></div>`;
   const ref=r=>[r.nombre,r.parentesco,r.tel].filter(Boolean).join(" · ");
-  const w=window.open("","_blank"); if(!w){ toast("Permite ventanas emergentes para ver la proyección"); return; }
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Proyección ${borr?"(borrador)":"crédito N° "+p.n} · ${esc(c0.nombre||"")}</title>
   <style>body{font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;color:#1d1d1f;margin:0;background:#f5f5f7}
   .hoja{max-width:860px;margin:24px auto;background:#fff;border-radius:20px;padding:36px 42px;box-shadow:0 8px 30px rgba(0,0,0,.08);position:relative}
@@ -991,7 +1129,7 @@ function hojaProyeccion(p, opt){
   <div class="btns" style="padding-top:18px"><button onclick="print()">Imprimir / Guardar PDF</button></div>
   <div class="hoja">${borr?'<div class="sello">SIMULACIÓN</div>':""}<div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png"><div><h1>BE <span>Wallet</span></h1><div class="mut">${op?"Proyección de "+esc(op.tipo.toLowerCase()):"Proyección formal de crédito"}</div></div></div>
   <div style="text-align:right"><div class="mut">Crédito N°</div><b style="font-size:22px">${esc(String(p.n))}</b><div class="mut">Emitido ${fFecha(hoyISO())}</div></div></div>
-  <h2>Cliente</h2><div class="grid">${D2("Nombre completo",c0.nombre)}${D2("Cédula",c0.cedula)}${D2("Teléfono",c0.tel)}${D2("Pagaduría",c0.pagaduria)}${D2("Banco",c0.banco)}${D2("Dirección",c0.dir)}</div>
+  <h2>Cliente</h2>${fotoImg?`<img src="${fotoImg}" style="float:right;width:96px;height:96px;object-fit:cover;border-radius:14px;margin:0 0 8px 12px">`:""}<div class="grid">${D2("Nombre completo",c0.nombre)}${D2("Cédula",c0.cedula)}${D2("Teléfono",c0.tel)}${D2("Pagaduría",c0.pagaduria)}${D2("Banco",c0.banco)}${D2("Dirección",c0.dir)}</div>
   <h2>Referencias</h2><div class="grid g2">${D2("Referencia 1",ref(r1))}${D2("Referencia 2",ref(r2))}</div>
   <h2>Fiador</h2><div class="grid">${D2("Nombre",fi.nombre)}${D2("Cédula",fi.cedula)}${D2("Teléfono",[fi.tel,fi.dir].filter(Boolean).join(" · "))}</div>
   <h2>Condiciones</h2><div class="grid">${D2("Valor desembolsado",$$(p.monto))}${D2("Cantidad de cuotas",p.plazo+" meses")}${D2("Cuota mensual",$$(c.cuota))}
@@ -1008,7 +1146,7 @@ function hojaProyeccion(p, opt){
   </tbody><tfoot><tr><td colspan="3">TOTAL</td><td>${$$(p.monto)}</td><td>${$$(c.it)}</td><td>${$$(c.total)}</td><td></td></tr></tfoot></table>
   <p class="mut" style="margin-top:14px">Interés unificado: ${$$(c.im)} cada mes (monto × tasa mensual). La cuota es fija durante todo el plazo.</p>
   <div class="firmas">
-   <div class="firma"><div class="ln">Firma del deudor<br><span class="mut">${esc(c0.nombre||"")} · CC ${esc(c0.cedula||"")}</span></div><div class="huella">Huella</div></div>
+   <div class="firma"><div class="ln" style="position:relative">${firmaImg?`<img src="${firmaImg}" style="position:absolute;left:0;bottom:100%;height:64px;max-width:100%">`:""}Firma del deudor<br><span class="mut">${esc(c0.nombre||"")} · CC ${esc(c0.cedula||"")}</span></div><div class="huella" style="${huellaImg?`background:url('${huellaImg}') center/cover`:""}">${huellaImg?"":"Huella"}</div></div>
    <div class="firma"><div class="ln">Firma del fiador<br><span class="mut">${esc(fi.nombre||"")}${fi.cedula?" · CC "+esc(fi.cedula):""}</span></div><div class="huella">Huella</div></div>
    <div class="firma"><div class="ln">Firma del asesor<br><span class="mut">${esc(p.asesor||c0.asesor||"")}</span></div></div>
    <div class="firma"><div class="ln">Firma del acreedor<br><span class="mut">${esc(D.config.nombre)}</span></div></div>
