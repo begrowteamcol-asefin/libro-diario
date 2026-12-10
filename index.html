@@ -174,19 +174,19 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
 .lq-delta{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16)}
 .lq-ring{position:relative;width:132px;height:132px}
 .lq-ring svg{transform:rotate(-90deg)}
-.lq-ring .bg{stroke:rgba(255,255,255,.18)} .lq-ring .fg{stroke:url(#lqGrad);stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;animation:lqAnillo 1.6s .3s var(--ease) forwards}
-@keyframes lqAnillo{to{stroke-dashoffset:var(--off)}}
+.lq-ring .bg{stroke:rgba(255,255,255,.18)} .lq-ring .fg{stroke:url(#lqGrad);stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:var(--off);animation:lqAnillo 1.6s .3s var(--ease) both}
+@keyframes lqAnillo{from{stroke-dashoffset:327}}
 .lq-ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .lq-ring b{font-size:24px;letter-spacing:-.03em} .lq-ring span{font-size:11px;color:rgba(255,255,255,.72);font-weight:600;line-height:1.2}
 .lq-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.14);margin:20px 0 8px}
-.lq-bar i{display:block;height:100%;width:0;animation:lqLlena 1.4s .4s var(--ease) forwards}
+.lq-bar i{display:block;height:100%;width:var(--w);animation:lqLlena 1.4s .4s var(--ease) both}
 .lq-bar i:first-child{background:linear-gradient(90deg,#fff,#ffd9c7)} .lq-bar i:last-child{background:linear-gradient(90deg,#ff9f0a,#ff2d55)}
-@keyframes lqLlena{to{width:var(--w)}}
+@keyframes lqLlena{from{width:0}}
 .lq-ley{display:flex;gap:18px;font-size:12px;color:rgba(255,255,255,.75);font-weight:600}
 .lq-ley span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#fff;vertical-align:1px}
 .lq-ley span:last-child::before{background:#ff6b3d}
 .lq-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:20px}
-.lq-grid>div{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;opacity:0;transform:translateY(10px);animation:sube .6s var(--ease) forwards}
+.lq-grid>div{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;animation:sube .6s var(--ease) both}
 .lq-grid>div:nth-child(2){animation-delay:.08s}.lq-grid>div:nth-child(3){animation-delay:.16s}.lq-grid>div:nth-child(4){animation-delay:.24s}.lq-grid>div:nth-child(5){animation-delay:.32s}.lq-grid>div:nth-child(6){animation-delay:.4s}
 .lq-grid b{display:block;font-size:18px;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:1250px){.lq-grid{grid-template-columns:repeat(3,1fr)}}
@@ -220,7 +220,7 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
 nav button .ico{margin-right:6px;opacity:.85} nav button .ico svg{width:16px;height:16px}
 button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:14px;height:14px}
 .h-gris{color:#86868b}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.liquid):not(.liquid *),*:not(.liquid *)::before,*:not(.liquid *)::after{animation:none!important;transition:none!important}}
 @media print{header,nav,.noprint,.actions{display:none!important}body{background:#fff}.card,.kpi{box-shadow:none;border:1px solid #ddd}main{padding:0}}
 </style>
 </head>
@@ -482,8 +482,8 @@ function render(){
 }
 /* números que suben contando (estilo Apple) */
 function contarCifras(raiz){
-  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  raiz.querySelectorAll(".kpi .v,[data-cnt]").forEach(el=>{
+  const reducido=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  raiz.querySelectorAll(".kpi .v,[data-cnt]").forEach(el=>{ if(reducido && !el.closest(".liquid")) return;
     const txt=el.textContent.trim(), m=txt.match(/^(-?)\$\s?([\d.]+)$/); if(!m) return;
     const fin=Number(m[2].replace(/\./g,""))*(m[1]?-1:1); if(!fin) return;
     const t0=performance.now(), dur=900;
@@ -948,7 +948,7 @@ function tarjetaLiquida(){
     <div class="lq-grid">${C("Caja disponible",$$(t.caja))}${C("Por cobrar (capital)",$$(t.cartera))}${C("Intereses ganados",$$(t.int))}${C("Intereses por cobrar",$$(t.intPend))}${C("Gastos",$$(t.gastos))}${C("Créditos activos",String(t.activos)+(t.mora?` · ${t.mora} en mora`:""))}</div>
   </div><div class="shine"></div></section>`;
 }
-function lqTilt(e,el){ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+function lqTilt(e,el){ const r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
   el.style.setProperty("--ry",(x*6).toFixed(2)+"deg"); el.style.setProperty("--rx",(-y*6).toFixed(2)+"deg"); }
 
 /* ===================== VISTA: GASTOS ===================== */
