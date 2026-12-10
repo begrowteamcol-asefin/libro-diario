@@ -430,7 +430,7 @@ function calcPrestamo(p, corte=hoyISO()){
   return {im,it,total,cuota,capCuota,cap,int,pagado,saldoCap:cerrado?0:saldoCap,intPend:cerrado?0:intPend,totalPend:cerrado?0:totalPend,cuotasPagadas,vence,proxima,estado,etiqueta,cerrado,diasMora,cuotasVencidas,pagos};
 }
 /* fecha de la cuota k: si el crédito tiene "primer pago", cuenta desde ahí; si no, un mes después del desembolso */
-function fechaCuota(p,k){ return p.primerPago ? addMonths(p.primerPago,k-1) : fechaCuota(p,k); }
+function fechaCuota(p,k){ return p.primerPago ? addMonths(p.primerPago,k-1) : addMonths(p.fecha,k); }
 function contarCuotasHasta(p,corte){ let n=0; for(let k=1;k<=p.plazo;k++){ if(fechaCuota(p,k)<=corte) n++; } return n; }
 
 /* caja: todo lo que entró y salió hasta una fecha (incluida si incl=true) */
