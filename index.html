@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BE Wallet · Préstamos</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=3">
 <meta name="theme-color" content="#f5f5f7">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-192.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -265,7 +265,7 @@ button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:
 </head>
 <body>
 <header>
-  <img class="logo" src="icon-192.png" alt="">
+  <img class="logo" src="icon-192.png?v=3" alt="">
   <div><h1 id="hNombre">BE Wallet</h1><div class="sub">Control de préstamos · capital, cobros, cierres y utilidades</div></div>
   <span class="sync" id="sync">☁️ Conectando…</span>
   <nav id="nav">
@@ -284,7 +284,7 @@ button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:
 <div class="modal-bg" id="mbg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 <div id="login"><div class="box">
-  <h2><img src="icon-192.png" alt="">BE Wallet</h2>
+  <h2><img src="icon-192.png?v=3" alt="">BE Wallet</h2>
   <div id="pinBox" style="display:none">
     <p class="muted" style="margin-top:0">Escribe tu clave de 4 números.</p>
     <input id="lPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:30px;letter-spacing:14px;text-align:center">
@@ -1127,7 +1127,7 @@ async function hojaProyeccion(p, opt){
   .btns{max-width:860px;margin:0 auto;text-align:right}.btns button{background:#0071e3;color:#fff;border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin-left:8px}
   @media print{body{background:#fff}.hoja{box-shadow:none;margin:0;border-radius:0;padding:10px 6px}.btns{display:none}@page{margin:12mm}}</style></head><body>
   <div class="btns" style="padding-top:18px"><button onclick="print()">Imprimir / Guardar PDF</button></div>
-  <div class="hoja">${borr?'<div class="sello">SIMULACIÓN</div>':""}<div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png"><div><h1>BE <span>Wallet</span></h1><div class="mut">${op?"Proyección de "+esc(op.tipo.toLowerCase()):"Proyección formal de crédito"}</div></div></div>
+  <div class="hoja">${borr?'<div class="sello">SIMULACIÓN</div>':""}<div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png?v=3"><div><h1>BE <span>Wallet</span></h1><div class="mut">${op?"Proyección de "+esc(op.tipo.toLowerCase()):"Proyección formal de crédito"}</div></div></div>
   <div style="text-align:right"><div class="mut">Crédito N°</div><b style="font-size:22px">${esc(String(p.n))}</b><div class="mut">Emitido ${fFecha(hoyISO())}</div></div></div>
   <h2>Cliente</h2>${fotoImg?`<img src="${fotoImg}" style="float:right;width:96px;height:96px;object-fit:cover;border-radius:14px;margin:0 0 8px 12px">`:""}<div class="grid">${D2("Nombre completo",c0.nombre)}${D2("Cédula",c0.cedula)}${D2("Teléfono",c0.tel)}${D2("Pagaduría",c0.pagaduria)}${D2("Banco",c0.banco)}${D2("Dirección",c0.dir)}</div>
   <h2>Referencias</h2><div class="grid g2">${D2("Referencia 1",ref(r1))}${D2("Referencia 2",ref(r2))}</div>
@@ -1173,7 +1173,7 @@ function proyeccionCreditoViejo(id){
   .btns{max-width:820px;margin:0 auto;text-align:right}.btns button{background:#0071e3;color:#fff;border:0;border-radius:99px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer;margin-left:8px}
   @media print{body{background:#fff}.hoja{box-shadow:none;margin:0;border-radius:0}.btns{display:none}}</style></head><body>
   <div class="btns" style="padding-top:18px"><button onclick="print()">Imprimir / Guardar PDF</button></div>
-  <div class="hoja"><div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png"><div><h1>BE <span>Wallet</span></h1><div class="mut">Proyección formal de crédito</div></div></div>
+  <div class="hoja"><div class="top"><div class="marca"><img src="${location.origin+location.pathname.replace(/[^/]*$/,"")}icon-192.png?v=3"><div><h1>BE <span>Wallet</span></h1><div class="mut">Proyección formal de crédito</div></div></div>
   <div style="text-align:right"><div class="mut">Crédito N°</div><b style="font-size:22px">${p.n}</b><div class="mut">Emitido ${fFecha(hoyISO())}</div></div></div>
   <h2>Cliente</h2><div class="grid"><div class="dato"><span class="mut">Nombre</span><b>${esc(c0.nombre||"")}</b></div><div class="dato"><span class="mut">Cédula</span><b>${esc(c0.cedula||"—")}</b></div><div class="dato"><span class="mut">Pagaduría</span><b>${esc(c0.pagaduria||"—")}</b></div>
   <div class="dato"><span class="mut">Banco</span><b>${esc(c0.banco||"—")}</b></div><div class="dato"><span class="mut">Teléfono</span><b>${esc(c0.tel||"—")}</b></div><div class="dato"><span class="mut">Fecha desembolso</span><b>${fFecha(p.fecha)}</b></div></div>
@@ -1263,7 +1263,7 @@ function tarjetaLiquida(){
   return `<section class="liquid noprint" onmousemove="lqTilt(event,this)" onmouseleave="this.style.setProperty('--rx','0deg');this.style.setProperty('--ry','0deg')">
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
   <div class="glass">
-    <div class="lq-top"><img src="icon-192.png" alt=""><div><span class="lq-l">BE Wallet · Balance de mi crédito</span><b>${esc(D.config.nombre&&D.config.nombre!=="Mi Negocio de Préstamos"?D.config.nombre:"Mi capital")}</b></div><span class="lq-chip"><i></i>EN VIVO</span></div>
+    <div class="lq-top"><img src="icon-192.png?v=3" alt=""><div><span class="lq-l">BE Wallet · Balance de mi crédito</span><b>${esc(D.config.nombre&&D.config.nombre!=="Mi Negocio de Préstamos"?D.config.nombre:"Mi capital")}</b></div><span class="lq-chip"><i></i>EN VIVO</span></div>
     <div class="lq-body"><div>
       <span class="lq-l">Patrimonio total</span>
       <div class="lq-big" data-cnt>${$$(t.patrimonio)}</div>
