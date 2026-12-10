@@ -1,0 +1,23 @@
+name: Mantener activo el libro
+on:
+  schedule:
+    - cron: "0 13 */3 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Despertar la base de datos
+        run: |
+          curl -sf -X POST "https://jrhxdwbcplbobnwauefp.supabase.co/rest/v1/rpc/ping" -H "apikey: sb_publishable_dPOhRQuoes1BhRg-5hDcOg_T2ki3rCQ" -H "Content-Type: application/json" -d "{}"
+      - name: Registrar la fecha (evita que GitHub apague la tarea)
+        run: |
+          date -u > ultimo_ping.txt
+          git config user.name "libro-bot"
+          git config user.email "libro-bot@users.noreply.github.com"
+          git add ultimo_ping.txt
+          git commit -m "ping automatico" || true
+          git push
