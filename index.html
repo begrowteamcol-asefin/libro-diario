@@ -112,6 +112,15 @@ label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4
     <p class="hint" id="lPinMsg" style="margin-top:12px"></p>
     <p class="hint"><a href="#" id="lUsarCorreo">Entrar con mi correo</a></p>
   </div>
+  <div id="crearBox" style="display:none">
+    <p class="muted" style="margin-top:0">Crea tu clave de 4 números para entrar.</p>
+    <label>Clave (4 números)</label>
+    <input id="cNue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
+    <label>Repite la clave</label>
+    <input id="cRep" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
+    <button class="btn pri" style="width:100%;margin-top:12px" id="cBtn">Crear clave y entrar</button>
+    <p class="hint" id="cMsg" style="margin-top:12px"></p>
+  </div>
   <div id="emailBox">
   <p class="hint" id="lPrimera" style="font-weight:600"></p>
   <p class="muted" style="margin-top:0">Escribe tu correo y te llega un link para entrar. Solo pueden entrar los correos autorizados.</p>
@@ -758,14 +767,18 @@ document.getElementById("lBtn").onclick=async()=>{
 const MSG_PIN={pin:"Clave incorrecta.",bloqueado:"Demasiados intentos: espera 1 hora o entra con tu correo.",sinpin:"Aún no hay clave: entra con tu correo y créala."};
 function panelLogin(tipo){
   document.getElementById("pinBox").style.display = tipo==="pin" ? "" : "none";
-  document.getElementById("emailBox").style.display = tipo==="pin" ? "none" : "";
+  document.getElementById("crearBox").style.display = tipo==="crear" ? "" : "none";
+  document.getElementById("emailBox").style.display = tipo==="email" ? "" : "none";
   mostrarLogin(true);
   if(tipo==="pin") setTimeout(()=>document.getElementById("lPin").focus(),50);
+  if(tipo==="crear") setTimeout(()=>document.getElementById("cNue").focus(),50);
 }
 async function mostrarEntrada(){
   let hay=false; try{ const {data}=await sb.rpc("hay_pin"); hay=!!data; }catch(e){}
   if(hay) panelLogin("pin");
-  else { document.getElementById("lPrimera").textContent="Primera vez: entra con tu correo y luego creas tu clave de 4 números."; panelLogin("email"); }
+  else {
+    let setup=false; try{ const {data}=await sb.rpc("setup_abierto"); setup=!!data; }catch(e){}
+    if(setup){ panelLogin("crear"); return; } document.getElementById("lPrimera").textContent="Primera vez: entra con tu correo y luego creas tu clave de 4 números."; panelLogin("email"); }
 }
 function pinFallo(e){
   PIN=null; sessionStorage.removeItem(KEY+"_pin");
@@ -790,6 +803,18 @@ async function arrancarPin(){
   try{ await bajar(); if(iniciado) render(); }catch(e){ console.warn(e); if(PIN) estado(navigator.onLine?"err":"off"); }
 }
 document.getElementById("lPinBtn").onclick=entrarPin;
+async function crearClave(){
+  const n=document.getElementById("cNue").value.trim(), r=document.getElementById("cRep").value.trim(), msg=document.getElementById("cMsg");
+  if(!/^\d{4}$/.test(n)){ msg.textContent="La clave son 4 números."; return; }
+  if(n!==r){ msg.textContent="Las dos claves no coinciden."; document.getElementById("cRep").value=""; return; }
+  msg.textContent="Guardando…";
+  const {data,error}=await sb.rpc("fijar_pin",{p_nuevo:n,p_actual:null});
+  if(error||data!=="ok"){ msg.textContent="No se pudo crear. Entra con tu correo."; setTimeout(mostrarEntrada,1500); return; }
+  PIN=n; sessionStorage.setItem(KEY+"_pin",n); msg.textContent="";
+  toast("Clave creada ✔"); arrancarPin();
+}
+document.getElementById("cBtn").onclick=crearClave;
+document.getElementById("cRep").addEventListener("keydown",e=>{ if(e.key==="Enter") crearClave(); });
 document.getElementById("lPin").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); if(e.target.value.length===4) entrarPin(); });
 document.getElementById("lPin").addEventListener("keydown",e=>{ if(e.key==="Enter") entrarPin(); });
 document.getElementById("lUsarCorreo").onclick=e=>{ e.preventDefault(); document.getElementById("lPrimera").textContent=""; panelLogin("email"); };
