@@ -1,6 +1,6 @@
 {
-  "name": "Libro Diario · Préstamos",
-  "short_name": "Libro Diario",
+  "name": "BE Wallet · Préstamos",
+  "short_name": "BE Wallet",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
