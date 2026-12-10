@@ -286,18 +286,18 @@ button .ico{margin-right:4px} .sync .ico{margin-right:5px} .sync .ico svg{width:
 <div id="login"><div class="box">
   <h2><img src="icon-192.png?v=4" alt="">BE Wallet</h2>
   <div id="pinBox" style="display:none">
-    <p class="muted" style="margin-top:0">Escribe tu clave de 4 números.</p>
-    <input id="lPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:30px;letter-spacing:14px;text-align:center">
+    <p class="muted" style="margin-top:0">Escribe tu clave.</p>
+    <input id="lPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="font-size:30px;letter-spacing:14px;text-align:center">
     <button class="btn pri" style="width:100%;margin-top:12px" id="lPinBtn">Entrar</button>
     <p class="hint" id="lPinMsg" style="margin-top:12px"></p>
     <p class="hint"><a href="#" id="lUsarCorreo">Entrar con mi correo</a></p>
   </div>
   <div id="crearBox" style="display:none">
-    <p class="muted" style="margin-top:0">Crea tu clave de 4 números para entrar.</p>
-    <label>Clave (4 números)</label>
-    <input id="cNue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
+    <p class="muted" style="margin-top:0">Crea tu clave de 6 números para entrar.</p>
+    <label>Clave (6 números)</label>
+    <input id="cNue" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
     <label>Repite la clave</label>
-    <input id="cRep" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
+    <input id="cRep" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" style="font-size:28px;letter-spacing:12px;text-align:center">
     <button class="btn pri" style="width:100%;margin-top:12px" id="cBtn">Crear clave y entrar</button>
     <p class="hint" id="cMsg" style="margin-top:12px"></p>
   </div>
@@ -1428,7 +1428,7 @@ document.getElementById("lBtn").onclick=async()=>{
   msg.innerHTML = error ? (/not allowed|signups|not found|Signups/i.test(error.message)?"Ese correo no está autorizado.":"No se pudo enviar: "+esc(error.message)) : "✅ Listo. Abre tu correo y toca el link <b>desde este mismo dispositivo</b>.";
 };
 /* ---- Entrada con clave de 4 números ---- */
-const MSG_PIN={pin:"Clave incorrecta.",bloqueado:"Demasiados intentos: espera 1 hora o entra con tu correo.",sinpin:"Aún no hay clave: entra con tu correo y créala."};
+const MSG_PIN={pin:"Clave incorrecta.",bloqueado:"Demasiados intentos: la clave quedó bloqueada 24 horas. Entra con tu correo.",sinpin:"Aún no hay clave: entra con tu correo y créala."};
 function panelLogin(tipo){
   document.getElementById("pinBox").style.display = tipo==="pin" ? "" : "none";
   document.getElementById("crearBox").style.display = tipo==="crear" ? "" : "none";
@@ -1442,7 +1442,7 @@ async function mostrarEntrada(){
   if(hay) panelLogin("pin");
   else {
     let setup=false; try{ const {data}=await sb.rpc("setup_abierto"); setup=!!data; }catch(e){}
-    if(setup){ panelLogin("crear"); return; } document.getElementById("lPrimera").textContent="Primera vez: entra con tu correo y luego creas tu clave de 4 números."; panelLogin("email"); }
+    if(setup){ panelLogin("crear"); return; } document.getElementById("lPrimera").textContent="Primera vez: entra con tu correo y luego creas tu clave de 6 números."; panelLogin("email"); }
 }
 function pinFallo(e){
   PIN=null; sessionStorage.removeItem(KEY+"_pin");
@@ -1451,13 +1451,13 @@ function pinFallo(e){
 }
 async function entrarPin(){
   const inp=document.getElementById("lPin"), msg=document.getElementById("lPinMsg"), p=inp.value.trim();
-  if(!/^\d{4}$/.test(p)){ msg.textContent="Son 4 números."; return; }
+  if(!/^(\d{4}|\d{6})$/.test(p)){ msg.textContent="Escribe tu clave completa."; return; }
   msg.textContent="Revisando…";
   try{
     const {data,error}=await sb.rpc("leer_libro_pin",{p_pin:p}); if(error) throw error;
     if(!data.ok){ msg.textContent=MSG_PIN[data.error]||"No se pudo entrar."; inp.value=""; return; }
     PIN=p; sessionStorage.setItem(KEY+"_pin",p); msg.textContent=""; inp.value="";
-    arrancarPin();
+    arrancarPin(); if(p.length<6) setTimeout(()=>formPin(false,true),900);
   }catch(e){ console.warn(e); msg.textContent=navigator.onLine?"Error del servidor, intenta de nuevo.":"Sin internet."; }
 }
 async function arrancarPin(){
@@ -1469,33 +1469,35 @@ async function arrancarPin(){
 document.getElementById("lPinBtn").onclick=entrarPin;
 async function crearClave(){
   const n=document.getElementById("cNue").value.trim(), r=document.getElementById("cRep").value.trim(), msg=document.getElementById("cMsg");
-  if(!/^\d{4}$/.test(n)){ msg.textContent="La clave son 4 números."; return; }
+  if(!/^\d{6}$/.test(n)){ msg.textContent="La clave son 6 números."; return; }
   if(n!==r){ msg.textContent="Las dos claves no coinciden."; document.getElementById("cRep").value=""; return; }
   msg.textContent="Guardando…";
   const {data,error}=await sb.rpc("fijar_pin",{p_nuevo:n,p_actual:null});
+  if(data==="facil"){ msg.textContent="Esa clave es muy fácil. Usa otra."; return; }
   if(error||data!=="ok"){ msg.textContent="No se pudo crear. Entra con tu correo."; setTimeout(mostrarEntrada,1500); return; }
   PIN=n; sessionStorage.setItem(KEY+"_pin",n); msg.textContent="";
   toast("Clave creada ✔"); arrancarPin();
 }
 document.getElementById("cBtn").onclick=crearClave;
 document.getElementById("cRep").addEventListener("keydown",e=>{ if(e.key==="Enter") crearClave(); });
-document.getElementById("lPin").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); if(e.target.value.length===4) entrarPin(); });
+document.getElementById("lPin").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,6); if(e.target.value.length===6) entrarPin(); });
 document.getElementById("lPin").addEventListener("keydown",e=>{ if(e.key==="Enter") entrarPin(); });
 document.getElementById("lUsarCorreo").onclick=e=>{ e.preventDefault(); document.getElementById("lPrimera").textContent=""; panelLogin("email"); };
-function formPin(primera){
-  modal(`<h3>🔑 ${primera?"Crea tu clave de 4 números":"Cambiar clave"}</h3>
+function formPin(primera,forzar){
+  modal(`<h3>🔑 ${primera?"Crea tu clave de 6 números":forzar?"Tu clave es muy corta":"Cambiar clave"}</h3>
+  ${forzar?'<p class="hint">Por seguridad, cambia tu clave de 4 números por una de <b>6 números</b>. No uses números seguidos ni repetidos (ej. 123456 o 111111).</p>':""}
   ${primera?'<p class="hint">Así la próxima vez entras solo con la clave, sin correo, desde cualquier PC o celular.</p>':''}
-  <div class="form">${sesion?'':'<div class="full"><label>Clave actual</label><input id="pAct" type="password" inputmode="numeric" maxlength="4"></div>'}
-  <div class="full"><label>Clave nueva (4 números)</label><input id="pNue" type="password" inputmode="numeric" maxlength="4"></div>
-  <div class="full"><label>Repite la clave nueva</label><input id="pRep" type="password" inputmode="numeric" maxlength="4"></div></div>
-  <div class="actions"><button class="btn" onclick="cerrarModal()">Ahora no</button><button class="btn pri" onclick="guardarPin()">Guardar clave</button></div>`);
+  <div class="form">${sesion||forzar?'':'<div class="full"><label>Clave actual</label><input id="pAct" type="password" inputmode="numeric" maxlength="6"></div>'}
+  <div class="full"><label>Clave nueva (6 números)</label><input id="pNue" type="password" inputmode="numeric" maxlength="6"></div>
+  <div class="full"><label>Repite la clave nueva</label><input id="pRep" type="password" inputmode="numeric" maxlength="6"></div></div>
+  <div class="actions">${forzar?"":'<button class="btn" onclick="cerrarModal()">Ahora no</button>'}<button class="btn pri" onclick="guardarPin()">Guardar clave</button></div>`);
 }
 async function guardarPin(){
-  const n=document.getElementById("pNue").value.trim(), r=document.getElementById("pRep").value.trim(), a=document.getElementById("pAct")?.value.trim()||"";
-  if(!/^\d{4}$/.test(n)){ toast("La clave son 4 números"); return; }
+  const n=document.getElementById("pNue").value.trim(), r=document.getElementById("pRep").value.trim(), a=document.getElementById("pAct")?.value.trim()||PIN||"";
+  if(!/^\d{6}$/.test(n)){ toast("La clave nueva son 6 números"); return; }
   if(n!==r){ toast("Las dos claves no coinciden"); return; }
   const {data,error}=await sb.rpc("fijar_pin",{p_nuevo:n,p_actual:sesion?null:a});
-  if(error||data!=="ok"){ toast(data==="pin"?"La clave actual no es correcta":data==="bloqueado"?"Bloqueado por intentos: espera 1 hora":"No se pudo guardar la clave"); return; }
+  if(error||data!=="ok"){ toast(data==="facil"?"Esa clave es muy fácil: usa otra":data==="pin"?"La clave actual no es correcta":data==="bloqueado"?"Bloqueado por intentos: espera 24 horas":"No se pudo guardar la clave"); return; }
   if(!sesion){ PIN=n; sessionStorage.setItem(KEY+"_pin",n); }
   cerrarModal(); toast("Clave guardada ✔");
 }

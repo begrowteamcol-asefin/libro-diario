@@ -1,0 +1,4 @@
+-- Clave más segura (10-dic-2026), ya corrido en Supabase.
+-- Claves nuevas: 6 números (no 111111 ni 123456). La de 4 sirve solo para entrar y cambiarla.
+-- 3 intentos fallidos = bloqueo de 24 horas.
+-- (ver definiciones completas de _pin_chequeo y fijar_pin en la base; regex '^(\d{4}|\d{6})$', interval '24 hours', fijar_pin exige '^\d{6}$')
