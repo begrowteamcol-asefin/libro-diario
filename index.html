@@ -140,6 +140,57 @@ label{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bo
   .card{padding:18px;border-radius:18px}
   .toast{bottom:96px}
 }
+/* ===== Tarjeta Liquid Glass (balance animado) ===== */
+.liquid{position:relative;border-radius:32px;overflow:hidden;margin-bottom:22px;background:#0c0b10;isolation:isolate;
+  transform:perspective(1200px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s var(--ease),box-shadow .6s var(--ease);
+  box-shadow:0 30px 60px -20px rgba(234,82,40,.35),0 18px 40px rgba(0,0,0,.18)}
+.liquid:hover{box-shadow:0 40px 80px -20px rgba(234,82,40,.45),0 24px 50px rgba(0,0,0,.22)}
+.liquid .blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.9;z-index:-1;will-change:transform}
+.liquid .b1{width:520px;height:520px;left:-120px;top:-180px;background:radial-gradient(circle at 30% 30%,#ff8a4c,#EA5228 55%,transparent 70%);animation:lqA 16s ease-in-out infinite alternate}
+.liquid .b2{width:460px;height:460px;right:-120px;bottom:-200px;background:radial-gradient(circle,#ff2d55,#b3125a 55%,transparent 70%);animation:lqB 19s ease-in-out infinite alternate}
+.liquid .b3{width:420px;height:420px;left:38%;top:-120px;background:radial-gradient(circle,#ffb340,#ff9f0a 50%,transparent 70%);opacity:.75;animation:lqC 22s ease-in-out infinite alternate}
+.liquid .b4{width:380px;height:380px;left:20%;bottom:-220px;background:radial-gradient(circle,#5e5ce6,#3a2a8a 55%,transparent 70%);opacity:.65;animation:lqA 25s ease-in-out infinite alternate-reverse}
+@keyframes lqA{0%{transform:translate(0,0) scale(1)}50%{transform:translate(120px,60px) scale(1.15)}100%{transform:translate(40px,140px) scale(.95)}}
+@keyframes lqB{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-140px,-80px) scale(1.1)}100%{transform:translate(-60px,-160px) scale(1.2)}}
+@keyframes lqC{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-160px,90px) scale(.9)}100%{transform:translate(120px,40px) scale(1.15)}}
+.liquid .glass{position:relative;margin:14px;border-radius:24px;padding:26px 28px;color:#fff;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  backdrop-filter:blur(28px) saturate(170%);-webkit-backdrop-filter:blur(28px) saturate(170%);
+  border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06)}
+.liquid .shine{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:32px;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 48%,rgba(255,255,255,.05) 52%,transparent 62%);
+  background-size:250% 100%;animation:lqShine 7s ease-in-out infinite}
+@keyframes lqShine{0%,55%{background-position:130% 0}85%,100%{background-position:-30% 0}}
+.lq-top{display:flex;align-items:center;gap:12px}
+.lq-top img{width:38px;height:38px;border-radius:10px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.lq-top b{display:block;font-size:17px;letter-spacing:-.02em}
+.lq-l{font-size:12.5px;color:rgba(255,255,255,.72);font-weight:600}
+.lq-chip{margin-left:auto;white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+.lq-chip i{width:8px;height:8px;border-radius:50%;background:#30d158;box-shadow:0 0 0 0 rgba(48,209,88,.7);animation:lqPulso 2s infinite}
+@keyframes lqPulso{0%{box-shadow:0 0 0 0 rgba(48,209,88,.6)}70%{box-shadow:0 0 0 10px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.lq-body{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;margin-top:22px}
+.lq-big{font-size:54px;font-weight:700;letter-spacing:-.045em;line-height:1.05;font-variant-numeric:tabular-nums;margin:4px 0 6px;
+  background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.75));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lq-delta{display:inline-block;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.16)}
+.lq-ring{position:relative;width:132px;height:132px}
+.lq-ring svg{transform:rotate(-90deg)}
+.lq-ring .bg{stroke:rgba(255,255,255,.18)} .lq-ring .fg{stroke:url(#lqGrad);stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;animation:lqAnillo 1.6s .3s var(--ease) forwards}
+@keyframes lqAnillo{to{stroke-dashoffset:var(--off)}}
+.lq-ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lq-ring b{font-size:24px;letter-spacing:-.03em} .lq-ring span{font-size:11px;color:rgba(255,255,255,.72);font-weight:600;line-height:1.2}
+.lq-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.14);margin:20px 0 8px}
+.lq-bar i{display:block;height:100%;width:0;animation:lqLlena 1.4s .4s var(--ease) forwards}
+.lq-bar i:first-child{background:linear-gradient(90deg,#fff,#ffd9c7)} .lq-bar i:last-child{background:linear-gradient(90deg,#ff9f0a,#ff2d55)}
+@keyframes lqLlena{to{width:var(--w)}}
+.lq-ley{display:flex;gap:18px;font-size:12px;color:rgba(255,255,255,.75);font-weight:600}
+.lq-ley span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#fff;vertical-align:1px}
+.lq-ley span:last-child::before{background:#ff6b3d}
+.lq-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:20px}
+.lq-grid>div{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:12px 14px;opacity:0;transform:translateY(10px);animation:sube .6s var(--ease) forwards}
+.lq-grid>div:nth-child(2){animation-delay:.08s}.lq-grid>div:nth-child(3){animation-delay:.16s}.lq-grid>div:nth-child(4){animation-delay:.24s}.lq-grid>div:nth-child(5){animation-delay:.32s}.lq-grid>div:nth-child(6){animation-delay:.4s}
+.lq-grid b{display:block;font-size:18px;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:1250px){.lq-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:860px){.lq-big{font-size:38px}.lq-grid{grid-template-columns:1fr 1fr}.lq-body{grid-template-columns:1fr}.lq-ring{margin:0 auto}.liquid .glass{padding:20px;margin:10px}}
 /* título grande estilo Apple */
 .titulo-vista{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 22px}
 .titulo-vista h1{font-size:34px;font-weight:700;letter-spacing:-.035em;margin:0;line-height:1.1}
@@ -432,7 +483,7 @@ function render(){
 /* números que suben contando (estilo Apple) */
 function contarCifras(raiz){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  raiz.querySelectorAll(".kpi .v").forEach(el=>{
+  raiz.querySelectorAll(".kpi .v,[data-cnt]").forEach(el=>{
     const txt=el.textContent.trim(), m=txt.match(/^(-?)\$\s?([\d.]+)$/); if(!m) return;
     const fin=Number(m[2].replace(/\./g,""))*(m[1]?-1:1); if(!fin) return;
     const t0=performance.now(), dur=900;
@@ -461,7 +512,7 @@ function vHoy(){
   const badgeT={PRÉSTAMO:"b-info",PAGO:"b-ok",GASTO:"b-bad",RETIRO:"b-warn",APORTE:"b-info"};
   const lock = !!ci;
   const contado = ci? ci.contado : "";
-  return `
+  return tarjetaLiquida()+`
   <div class="card noprint"><div class="row">
     <div class="datebar"><button class="btn" onclick="moverDia(-1)">◀</button><input type="date" value="${f}" onchange="diaSel=this.value||hoyISO();render()"><button class="btn" onclick="moverDia(1)">▶</button><button class="btn" onclick="diaSel=hoyISO();render()">Hoy</button></div>
     <div class="grow"><b style="font-size:16px">${diaNombre(f)}</b> ${ci?'<span class="badge b-ok">DÍA CERRADO</span>':(f<hoyISO()&&(r.prest.length||r.movs.length)?'<span class="badge b-warn">SIN CERRAR</span>':"")}</div>
@@ -872,6 +923,34 @@ function vCartera(){
   </tbody>${Object.keys(porEst).length?`<tfoot><tr><td>TOTAL</td><td class="n">${act.length}</td></tr></tfoot>`:""}</table></div></div></div>`;
 }
 
+
+/* ===================== TARJETA LIQUID GLASS ===================== */
+function tarjetaLiquida(){
+  const t=totales(); let totalCobrar=0; for(const p of D.prestamos) totalCobrar+=calcPrestamo(p,"9999-12-31").total;
+  const cobrado=t.cap+t.int, pc=totalCobrar?cobrado/totalCobrar:0, off=327*(1-Math.min(1,pc));
+  const base=Math.max(1,t.caja+t.cartera), wc=(t.caja/base*100).toFixed(1), wk=(t.cartera/base*100).toFixed(1);
+  const rend=t.aportado?(t.patrimonio-t.aportado)/t.aportado:0;
+  const C=(l,v,cls="")=>`<div><span class="lq-l">${l}</span><b class="${cls}" data-cnt>${v}</b></div>`;
+  return `<section class="liquid noprint" onmousemove="lqTilt(event,this)" onmouseleave="this.style.setProperty('--rx','0deg');this.style.setProperty('--ry','0deg')">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+  <div class="glass">
+    <div class="lq-top"><img src="icon-192.png" alt=""><div><span class="lq-l">BE Wallet · Balance de mi crédito</span><b>${esc(D.config.nombre&&D.config.nombre!=="Mi Negocio de Préstamos"?D.config.nombre:"Mi capital")}</b></div><span class="lq-chip"><i></i>EN VIVO</span></div>
+    <div class="lq-body"><div>
+      <span class="lq-l">Patrimonio total</span>
+      <div class="lq-big" data-cnt>${$$(t.patrimonio)}</div>
+      <span class="lq-delta">${rend>=0?"▲":"▼"} ${pct(Math.abs(rend))} sobre tu capital de ${$$(t.aportado)}</span>
+      <div class="lq-bar"><i style="--w:${wc}%"></i><i style="--w:${wk}%"></i></div>
+      <div class="lq-ley"><span>En caja ${wc.replace(".",",")}%</span><span>Prestado ${wk.replace(".",",")}%</span></div>
+    </div>
+    <div class="lq-ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="lqGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffb340"/></linearGradient></defs>
+      <circle class="bg" cx="66" cy="66" r="52" fill="none" stroke-width="12"/><circle class="fg" cx="66" cy="66" r="52" fill="none" stroke-width="12" style="--off:${off}"/></svg>
+      <div><b>${Math.round(pc*100)}%</b><span>cobrado de<br>${$$(totalCobrar)}</span></div></div></div>
+    <div class="lq-grid">${C("Caja disponible",$$(t.caja))}${C("Por cobrar (capital)",$$(t.cartera))}${C("Intereses ganados",$$(t.int))}${C("Intereses por cobrar",$$(t.intPend))}${C("Gastos",$$(t.gastos))}${C("Créditos activos",String(t.activos)+(t.mora?` · ${t.mora} en mora`:""))}</div>
+  </div><div class="shine"></div></section>`;
+}
+function lqTilt(e,el){ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const r=el.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  el.style.setProperty("--ry",(x*6).toFixed(2)+"deg"); el.style.setProperty("--rx",(-y*6).toFixed(2)+"deg"); }
+
 /* ===================== VISTA: GASTOS ===================== */
 let mesGastos=null;
 function vGastos(){
@@ -906,7 +985,7 @@ function vBalance(){
     for(const m of D.movs) if(m.fecha>=a&&m.fecha<=b){ if(m.tipo==="PAGO"){cap+=m.capital;int+=m.interes;} else if(m.tipo==="GASTO") g+=m.valor; }
     return {a,pr,cap,int,g,u:int-g}; }).filter(x=>x.pr||x.cap||x.int||x.g);
   const ok=Math.abs(t.activosTot-t.patrimonio)<1;
-  return `<div class="kpis">
+  return tarjetaLiquida()+`<div class="kpis">
     <div class="kpi big"><div class="l">Caja disponible</div><div class="v">${$$(t.caja)}</div></div>
     <div class="kpi"><div class="l">Cartera por cobrar</div><div class="v">${$$(t.cartera)}</div></div>
     <div class="kpi"><div class="l">Intereses ganados</div><div class="v in">${$$(t.int)}</div></div>
