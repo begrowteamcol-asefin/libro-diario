@@ -94,6 +94,7 @@ label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:4
     <button data-v="diario">📒 Libro diario</button>
     <button data-v="prestamos">💵 Préstamos</button>
     <button data-v="clientes">👥 Clientes</button>
+    <button data-v="gastos">🧾 Gastos</button>
     <button data-v="balance">📊 Balance</button>
     <button data-v="proy">📈 Proyecciones</button>
     <button data-v="ajustes">⚙️ Ajustes</button>
@@ -268,7 +269,7 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===vista));
   document.getElementById("hNombre").textContent = D.config.nombre;
   document.title = "Libro Diario · "+D.config.nombre;
-  const v={hoy:vHoy,diario:vDiario,prestamos:vPrestamos,clientes:vClientes,balance:vBalance,proy:vProy,ajustes:vAjustes}[vista];
+  const v={hoy:vHoy,diario:vDiario,prestamos:vPrestamos,clientes:vClientes,gastos:vGastos,balance:vBalance,proy:vProy,ajustes:vAjustes}[vista];
   document.getElementById("app").innerHTML = avisoRespaldo()+v();
   window.scrollTo({top:window.scrollY});
 }
@@ -587,6 +588,31 @@ function vClientes(){
   <div class="card"><h2>👥 Interés ganado por cliente</h2><div class="tw"><table><thead><tr><th>Cliente</th><th>Cédula</th><th>Teléfono</th><th class="n">Préstamos</th><th class="n">Total prestado</th><th class="n">Capital recuperado</th><th class="n">Interés ganado</th><th class="n">% del total</th><th class="n">Debe hoy</th><th>Mora</th><th></th></tr></thead><tbody>
   ${lista.length?lista.map(x=>`<tr><td><b>${esc(x.c.nombre)}</b></td><td>${esc(x.c.cedula)}</td><td>${esc(x.c.tel)}</td><td class="n">${x.n}</td><td class="n">${$$(x.prest)}</td><td class="n">${$$(x.cap)}</td><td class="n in">${$$(x.int)}</td><td class="n">${ti?pct(x.int/ti):"-"}</td><td class="n"><b>${$$(x.debe)}</b></td><td>${x.mora?`<span class="badge b-bad">${x.mora}</span>`:""}</td><td class="noprint"><button class="btn sm" onclick="formCliente('${x.c.id}')">Editar</button> <button class="btn sm" onclick="diaSel=hoyISO();formPrestamo('${x.c.id}')">Prestar</button></td></tr>`).join(""):`<tr><td colspan="11" class="empty">Aún no hay clientes. Toca “+ Cliente”.</td></tr>`}
   </tbody></table></div></div>`;
+}
+
+/* ===================== VISTA: GASTOS ===================== */
+let mesGastos=null;
+function vGastos(){
+  const h=hoyISO(); if(!mesGastos) mesGastos=h.slice(0,7);
+  const todos=D.movs.filter(m=>m.tipo==="GASTO").sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.creado||"").localeCompare(a.creado||""));
+  const delMes=todos.filter(m=>m.fecha.slice(0,7)===mesGastos);
+  const totMes=delMes.reduce((a,m)=>a+m.valor,0), totTodo=todos.reduce((a,m)=>a+m.valor,0);
+  const meses=[...new Set([h.slice(0,7),...todos.map(m=>m.fecha.slice(0,7))])].sort().reverse();
+  const t=totales();
+  return `<div class="kpis">
+    <div class="kpi"><div class="l">Gastos de ${fMes(mesGastos+"-01")}</div><div class="v out">${$$(totMes)}</div></div>
+    <div class="kpi"><div class="l">Gastos totales</div><div class="v out">${$$(totTodo)}</div></div>
+    <div class="kpi"><div class="l">Intereses ganados</div><div class="v in">${$$(t.int)}</div></div>
+    <div class="kpi big"><div class="l">Utilidad neta</div><div class="v">${$$(t.utilidad)}</div></div>
+  </div>
+  <div class="card noprint"><div class="row">
+    <select style="width:auto" onchange="mesGastos=this.value;render()">${meses.map(m=>`<option value="${m}" ${m===mesGastos?"selected":""}>${fMes(m+"-01")}</option>`).join("")}</select>
+    <div class="grow hint">Los gastos salen de la caja del capital y restan de la utilidad.</div>
+    <button class="btn pri" onclick="diaSel=hoyISO();formMov('GASTO')">+ Gasto</button></div></div>
+  <div class="card"><h2>🧾 Gastos del negocio · ${fMes(mesGastos+"-01")}</h2><div class="tw"><table>
+  <thead><tr><th>Fecha</th><th>Concepto</th><th class="n">Valor</th><th></th></tr></thead><tbody>
+  ${delMes.length?delMes.map(m=>`<tr><td>${fFecha(m.fecha)}</td><td>${esc(m.concepto||"")}</td><td class="n out">${$$(m.valor)}</td><td class="noprint">${D.cierres[m.fecha]?"":`<button class="btn sm red" onclick="borrarMov('${m.id}')">✕</button>`}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">Sin gastos este mes</td></tr>'}
+  </tbody>${delMes.length?`<tfoot><tr><td colspan="2">TOTAL</td><td class="n out">${$$(totMes)}</td><td></td></tr></tfoot>`:""}</table></div></div>`;
 }
 
 /* ===================== VISTA: BALANCE ===================== */
