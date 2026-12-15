@@ -418,6 +418,12 @@ function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0
 function parse(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
 function addDays(s,n){ const d=parse(s); d.setDate(d.getDate()+n); return iso(d); }
 function addMonths(s,n){ const d=parse(s); const day=d.getDate(); const t=new Date(d.getFullYear(), d.getMonth()+n, 1); const last=new Date(t.getFullYear(), t.getMonth()+1, 0).getDate(); t.setDate(Math.min(day,last)); return iso(t); }
+/* Quincenas: pagos el 15 y el 30 (fin de mes si no hay 30). n = cuántas quincenas avanzar */
+function addQuincenas(s,n){ if(!n) return s; const d=parse(s); const h0=d.getDate()<=15?0:1; const tot=h0+n, mo=Math.floor(tot/2), h=tot%2;
+  const t=new Date(d.getFullYear(), d.getMonth()+mo, 1); const last=new Date(t.getFullYear(), t.getMonth()+1, 0).getDate(); t.setDate(h?Math.min(30,last):15); return iso(t); }
+function esQ(p){ return p&&p.frec==="Q"; }
+function perTxt(p){ return esQ(p)?"quincenas":"meses"; }
+function perAdj(p){ return esQ(p)?"quincenal":"mensual"; }
 function diasEntre(a,b){ return Math.round((parse(b)-parse(a))/86400000); }
 const fmtN = new Intl.NumberFormat("es-CO",{maximumFractionDigits:0});
 function $$(n){ n=Math.round(n||0); return (n<0?"-$":"$")+fmtN.format(Math.abs(n)); }
@@ -456,7 +462,7 @@ function calcPrestamo(p, corte=hoyISO()){
   return {im,it,total,cuota,capCuota,cap,int,pagado,saldoCap:cerrado?0:saldoCap,intPend:cerrado?0:intPend,totalPend:cerrado?0:totalPend,cuotasPagadas,vence,proxima,estado,etiqueta,cerrado,diasMora,cuotasVencidas,pagos};
 }
 /* fecha de la cuota k: si el crédito tiene "primer pago", cuenta desde ahí; si no, un mes después del desembolso */
-function fechaCuota(p,k){ return p.primerPago ? addMonths(p.primerPago,k-1) : addMonths(p.fecha,k); }
+function fechaCuota(p,k){ if(esQ(p)) return addQuincenas(p.primerPago||addQuincenas(p.fecha,1),k-1); return p.primerPago ? addMonths(p.primerPago,k-1) : addMonths(p.fecha,k); }
 function contarCuotasHasta(p,corte){ let n=0; for(let k=1;k<=p.plazo;k++){ if(fechaCuota(p,k)<=corte) n++; } return n; }
 
 /* caja: todo lo que entró y salió hasta una fecha (incluida si incl=true) */
@@ -546,7 +552,7 @@ function avisoRespaldo(){
 function vHoy(){
   const f=diaSel, r=resumenDia(f), ci=D.cierres[f], cobros=cobrosDelDia(f);
   const filas=[];
-  for(const p of r.prest) filas.push({hora:p.creado||"",tipo:"PRÉSTAMO",det:`${esc(nomCli(p.clienteId))} · N° ${p.n} · ${p.plazo} meses al ${pct(p.tasa)}`,ent:0,sal:p.monto,del:`borrarPrestamo('${p.id}')`});
+  for(const p of r.prest) filas.push({hora:p.creado||"",tipo:"PRÉSTAMO",det:`${esc(nomCli(p.clienteId))} · N° ${p.n} · ${p.plazo} ${perTxt(p)} al ${pct(p.tasa)}`,ent:0,sal:p.monto,del:`borrarPrestamo('${p.id}')`});
   for(const m of r.movs){
     if(m.tipo==="PAGO"){ const p=pre(m.prestamoId); filas.push({hora:m.creado||"",tipo:"PAGO",det:`${esc(p?nomCli(p.clienteId):"?")} · N° ${p?.n??"?"} · capital ${$$(m.capital)} + interés ${$$(m.interes)}${m.nota?` · ${esc(m.nota)}`:""}`,ent:m.capital+m.interes,sal:0,del:`borrarMov('${m.id}')`}); }
     else filas.push({hora:m.creado||"",tipo:m.tipo,det:esc(m.concepto||""),ent:m.tipo==="APORTE"?m.valor:0,sal:m.tipo==="APORTE"?0:m.valor,del:`borrarMov('${m.id}')`});
@@ -680,8 +686,9 @@ function formPrestamo(cliPre){
   <div class="full"><label>Cliente *</label><div class="row"><select id="pCli" class="grow" style="width:auto;flex:1"><option value="">— Escoge —</option>${opts}</select><button class="btn" onclick="formCliente(null,id=>formPrestamo(id))">+ Nuevo cliente</button></div></div>
   <div><label>Fecha</label><input id="pFec" type="date" value="${diaSel}"></div>
   <div><label>Monto prestado *</label><input id="pMon" type="number" step="10000" placeholder="1000000"></div>
-  <div><label>Tasa mensual (%)</label><input id="pTas" type="number" step="0.5" value="${D.config.tasa*100}"></div>
-  <div><label>Plazo (meses, máx. ${D.config.plazoMax})</label><input id="pPla" type="number" min="1" max="${D.config.plazoMax}" value="${D.config.plazoMax}"></div>
+  <div><label>Forma de pago</label><select id="pFrq"><option value="M">Mensual</option><option value="Q">Quincenal (15 y 30)</option></select></div>
+  <div><label id="lTas">Tasa mensual (%)</label><input id="pTas" type="number" step="0.25" value="${D.config.tasa*100}"></div>
+  <div><label id="lPla">Plazo (meses, máx. ${D.config.plazoMax})</label><input id="pPla" type="number" min="1" value="${D.config.plazoMax}"></div>
   <div><label>Fecha del primer pago</label><input id="pPri" type="date" value="${addMonths(diaSel,1)}"></div>
   <div><label>Asesor</label><input id="pAse" list="lAse2" value="${esc(cli(cliPre)?.asesor||"")}" placeholder="Quién lo atendió"><datalist id="lAse2">${[...new Set([...D.clientes.map(x=>x.asesor),...D.prestamos.map(x=>x.asesor)].filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div>
   <div class="full"><label>Notas</label><input id="pNot" placeholder="Opcional (garantía...)"></div>
@@ -690,21 +697,24 @@ function formPrestamo(cliPre){
   <div class="hint">Caja disponible: <b>${$$(disp)}</b></div>
   <div class="actions"><button class="btn" onclick="cerrarModal()">Cancelar</button><button class="btn" id="prPre">Imprimir proyección</button><button class="btn pri" id="okPre">Registrar préstamo</button></div>`);
   const pMon=document.getElementById("pMon"),pTas=document.getElementById("pTas"),pPla=document.getElementById("pPla"),pFec=document.getElementById("pFec"),pSim=document.getElementById("pSim"),pPri=document.getElementById("pPri"),pCli=document.getElementById("pCli"),pAse=document.getElementById("pAse");
+  const pFrq=document.getElementById("pFrq"), Q=()=>pFrq.value==="Q", sig=(s,n)=>Q()?addQuincenas(s,n):addMonths(s,n), maxP=()=>Q()?D.config.plazoMax*2:D.config.plazoMax;
   let priTocado=false; pPri.oninput=()=>{ priTocado=true; sim(); };
-  pFec.addEventListener("input",()=>{ if(!priTocado && pFec.value) pPri.value=addMonths(pFec.value,1); });
+  pFec.addEventListener("input",()=>{ if(!priTocado && pFec.value) pPri.value=sig(pFec.value,1); });
+  pFrq.onchange=()=>{ const q=Q(); document.getElementById("lTas").textContent=q?"Tasa por quincena (%)":"Tasa mensual (%)"; document.getElementById("lPla").textContent=q?`Plazo (quincenas, máx. ${maxP()})`:`Plazo (meses, máx. ${maxP()})`;
+    pTas.value=q?+(num(pTas.value)/2).toFixed(2):+(num(pTas.value)*2).toFixed(2); pPla.value=q?Math.round(num(pPla.value))*2:Math.max(1,Math.round(num(pPla.value)/2)); if(!priTocado) pPri.value=sig(pFec.value||diaSel,1); sim(); };
   pCli.addEventListener("change",()=>{ const a=cli(pCli.value)?.asesor; if(a && !pAse.value) pAse.value=a; });
   const sim=()=>{ const m=num(pMon.value), t=num(pTas.value)/100, n=Math.round(num(pPla.value));
     if(!m||!n){ pSim.innerHTML='<span class="hint">Escribe monto y plazo para ver la cuota.</span>'; return; }
-    const im=m*t, tot=m+im*n; pSim.innerHTML=`<div class="row" style="gap:24px"><div>Cuota mensual<br><b style="font-size:20px">${$$(tot/n)}</b></div><div>Interés al mes<br><b>${$$(im)}</b></div><div>Total a pagar<br><b>${$$(tot)}</b></div><div>Tu ganancia<br><b class="in">${$$(im*n)}</b></div><div>Primera cuota<br><b>${fFecha(pPri.value||addMonths(pFec.value||diaSel,1))}</b></div><div>Última cuota<br><b>${fFecha(addMonths(pPri.value||addMonths(pFec.value||diaSel,1),n-1))}</b></div></div>`; };
+    const im=m*t, tot=m+im*n, p1=pPri.value||sig(pFec.value||diaSel,1); pSim.innerHTML=`<div class="row" style="gap:24px"><div>Cuota ${Q()?"quincenal":"mensual"}<br><b style="font-size:20px">${$$(tot/n)}</b></div><div>Interés ${Q()?"por quincena":"al mes"}<br><b>${$$(im)}</b></div><div>Total a pagar<br><b>${$$(tot)}</b></div><div>Tu ganancia<br><b class="in">${$$(im*n)}</b></div><div>Primera cuota<br><b>${fFecha(p1)}</b></div><div>Última cuota<br><b>${fFecha(sig(p1,n-1))}</b></div></div>`; };
   [pMon,pTas,pPla,pFec].forEach(e=>e.oninput=sim); sim();
   if(cliPre) pMon.focus();
   const leer=()=>{ const clienteId=pCli.value, fecha=pFec.value, monto=num(pMon.value), tasa=num(pTas.value)/100, plazo=Math.round(num(pPla.value));
     if(!clienteId) return toast("Escoge el cliente");
     if(!fecha) return toast("Pon la fecha");
     if(monto<=0) return toast("Escribe el monto");
-    if(plazo<1||plazo>D.config.plazoMax) return toast(`El plazo debe ser de 1 a ${D.config.plazoMax} meses`);
-    const primerPago=pPri.value||addMonths(fecha,1); if(primerPago<=fecha) return toast("El primer pago debe ser después del desembolso");
-    return {clienteId,fecha,monto,tasa,plazo,primerPago,asesor:pAse.value.trim(),nota:document.getElementById("pNot").value.trim()}; };
+    if(plazo<1||plazo>maxP()) return toast(`El plazo debe ser de 1 a ${maxP()} ${Q()?"quincenas":"meses"}`);
+    const primerPago=pPri.value||sig(fecha,1); if(primerPago<=fecha) return toast("El primer pago debe ser después del desembolso");
+    return {clienteId,fecha,monto,tasa,plazo,primerPago,...(Q()?{frec:"Q"}:{}),asesor:pAse.value.trim(),nota:document.getElementById("pNot").value.trim()}; };
   document.getElementById("prPre").onclick=()=>{ const x=leer(); if(x) hojaProyeccion(Object.assign({id:"",n:"BORRADOR"},x),{borrador:true}); };
   document.getElementById("okPre").onclick=()=>{
     const x=leer(); if(!x) return;
@@ -1132,8 +1142,8 @@ async function hojaProyeccion(p, opt){
   <h2>Cliente</h2>${fotoImg?`<img src="${fotoImg}" style="float:right;width:96px;height:96px;object-fit:cover;border-radius:14px;margin:0 0 8px 12px">`:""}<div class="grid">${D2("Nombre completo",c0.nombre)}${D2("Cédula",c0.cedula)}${D2("Teléfono",c0.tel)}${D2("Pagaduría",c0.pagaduria)}${D2("Banco",c0.banco)}${D2("Dirección",c0.dir)}</div>
   <h2>Referencias</h2><div class="grid g2">${D2("Referencia 1",ref(r1))}${D2("Referencia 2",ref(r2))}</div>
   <h2>Fiador</h2><div class="grid">${D2("Nombre",fi.nombre)}${D2("Cédula",fi.cedula)}${D2("Teléfono",[fi.tel,fi.dir].filter(Boolean).join(" · "))}</div>
-  <h2>Condiciones</h2><div class="grid">${D2("Valor desembolsado",$$(p.monto))}${D2("Cantidad de cuotas",p.plazo+" meses")}${D2("Cuota mensual",$$(c.cuota))}
-  ${D2("Tasa mensual",pct(p.tasa))}${D2("Fecha de inicio",fFecha(p.fecha))}${D2("Fecha del primer pago",fFecha(fechaCuota(p,1)))}
+  <h2>Condiciones</h2><div class="grid">${D2("Valor desembolsado",$$(p.monto))}${D2("Cantidad de cuotas",p.plazo+" "+perTxt(p))}${D2("Cuota "+perAdj(p),$$(c.cuota))}
+  ${D2("Tasa "+perAdj(p),pct(p.tasa))}${D2("Fecha de inicio",fFecha(p.fecha))}${D2("Fecha del primer pago",fFecha(fechaCuota(p,1)))}
   ${D2("Total intereses",$$(c.it))}${D2("Total a pagar",$$(c.total))}${D2("Asesor",p.asesor||c0.asesor)}</div>
   ${real?`<h2>Estado hoy</h2><div class="grid">${D2("Ha pagado",$$(real.pagado))}${D2("Le falta por pagar",$$(real.totalPend))}${D2("Cuotas pagadas",real.cuotasPagadas+" de "+p.plazo)}</div>`:""}
   ${op?`<h2>Liquidación de la ${esc(op.tipo.toLowerCase())}</h2><table><tbody>
@@ -1144,7 +1154,7 @@ async function hojaProyeccion(p, opt){
   <h2>Plan de pagos</h2><table><thead><tr><th>#</th><th>Fecha</th><th>Saldo inicial</th><th>Capital</th><th>Interés</th><th>Cuota</th><th>Saldo final</th></tr></thead><tbody>
   ${filas.map(r=>`<tr class="${r.pagada?"ok":""}"><td>${r.k}${r.pagada?" ✓":""}</td><td>${fFecha(r.fecha)}</td><td>${$$(r.ini)}</td><td>${$$(r.capital)}</td><td>${$$(r.interes)}</td><td><b>${$$(r.cuota)}</b></td><td>${$$(r.fin)}</td></tr>`).join("")}
   </tbody><tfoot><tr><td colspan="3">TOTAL</td><td>${$$(p.monto)}</td><td>${$$(c.it)}</td><td>${$$(c.total)}</td><td></td></tr></tfoot></table>
-  <p class="mut" style="margin-top:14px">Interés unificado: ${$$(c.im)} cada mes (monto × tasa mensual). La cuota es fija durante todo el plazo.</p>
+  <p class="mut" style="margin-top:14px">Interés unificado: ${$$(c.im)} cada ${esQ(p)?"quincena":"mes"} (monto × tasa ${perAdj(p)}). La cuota es fija durante todo el plazo.</p>
   <div class="firmas">
    <div class="firma"><div class="ln" style="position:relative">${firmaImg?`<img src="${firmaImg}" style="position:absolute;left:0;bottom:100%;height:64px;max-width:100%">`:""}Firma del deudor<br><span class="mut">${esc(c0.nombre||"")} · CC ${esc(c0.cedula||"")}</span></div><div class="huella" style="${huellaImg?`background:url('${huellaImg}') center/cover`:""}">${huellaImg?"":"Huella"}</div></div>
    <div class="firma"><div class="ln">Firma del fiador<br><span class="mut">${esc(fi.nombre||"")}${fi.cedula?" · CC "+esc(fi.cedula):""}</span></div><div class="huella">Huella</div></div>
@@ -1177,12 +1187,12 @@ function proyeccionCreditoViejo(id){
   <div style="text-align:right"><div class="mut">Crédito N°</div><b style="font-size:22px">${p.n}</b><div class="mut">Emitido ${fFecha(hoyISO())}</div></div></div>
   <h2>Cliente</h2><div class="grid"><div class="dato"><span class="mut">Nombre</span><b>${esc(c0.nombre||"")}</b></div><div class="dato"><span class="mut">Cédula</span><b>${esc(c0.cedula||"—")}</b></div><div class="dato"><span class="mut">Pagaduría</span><b>${esc(c0.pagaduria||"—")}</b></div>
   <div class="dato"><span class="mut">Banco</span><b>${esc(c0.banco||"—")}</b></div><div class="dato"><span class="mut">Teléfono</span><b>${esc(c0.tel||"—")}</b></div><div class="dato"><span class="mut">Fecha desembolso</span><b>${fFecha(p.fecha)}</b></div></div>
-  <h2>Condiciones</h2><div class="grid"><div class="dato"><span class="mut">Monto prestado</span><b>${$$(p.monto)}</b></div><div class="dato"><span class="mut">Tasa mensual</span><b>${pct(p.tasa)}</b></div><div class="dato"><span class="mut">Plazo</span><b>${p.plazo} meses</b></div>
-  <div class="dato"><span class="mut">Cuota mensual</span><b>${$$(c.cuota)}</b></div><div class="dato"><span class="mut">Total intereses</span><b>${$$(c.it)}</b></div><div class="dato"><span class="mut">Total a pagar</span><b>${$$(c.total)}</b></div></div>
+  <h2>Condiciones</h2><div class="grid"><div class="dato"><span class="mut">Monto prestado</span><b>${$$(p.monto)}</b></div><div class="dato"><span class="mut">Tasa ${perAdj(p)}</span><b>${pct(p.tasa)}</b></div><div class="dato"><span class="mut">Plazo</span><b>${p.plazo} ${perTxt(p)}</b></div>
+  <div class="dato"><span class="mut">Cuota ${perAdj(p)}</span><b>${$$(c.cuota)}</b></div><div class="dato"><span class="mut">Total intereses</span><b>${$$(c.it)}</b></div><div class="dato"><span class="mut">Total a pagar</span><b>${$$(c.total)}</b></div></div>
   <h2>Plan de pagos</h2><table><thead><tr><th>#</th><th>Fecha</th><th>Saldo inicial</th><th>Capital</th><th>Interés</th><th>Cuota</th><th>Saldo final</th></tr></thead><tbody>
   ${filas.map(r=>`<tr><td>${r.k}</td><td>${fFecha(r.fecha)}</td><td>${$$(r.ini)}</td><td>${$$(r.capital)}</td><td>${$$(r.interes)}</td><td><b>${$$(r.cuota)}</b></td><td>${$$(r.fin)}</td></tr>`).join("")}
   </tbody><tfoot><tr><td colspan="3">TOTAL</td><td>${$$(p.monto)}</td><td>${$$(c.it)}</td><td>${$$(c.total)}</td><td></td></tr></tfoot></table>
-  <p class="mut" style="margin-top:18px">Interés unificado: ${$$(c.im)} cada mes (monto × tasa mensual). La cuota es fija durante todo el plazo.</p>
+  <p class="mut" style="margin-top:18px">Interés unificado: ${$$(c.im)} cada ${esQ(p)?"quincena":"mes"} (monto × tasa ${perAdj(p)}). La cuota es fija durante todo el plazo.</p>
   <div class="firmas"><div>Firma del deudor<br><span class="mut">${esc(c0.nombre||"")} · CC ${esc(c0.cedula||"")}</span></div><div>Firma del acreedor<br><span class="mut">${esc(D.config.nombre)}</span></div></div></div></body></html>`);
   w.document.close();
 }
@@ -1197,7 +1207,7 @@ function correoCredito(id){ const p=pre(id), c0=cli(p.clienteId)||{}, {c,filas}=
 `CRÉDITO N° ${p.n}
 Cliente: ${c0.nombre||""}${c0.pagaduria?" · Pagaduría: "+c0.pagaduria:""}${c0.banco?" · Banco: "+c0.banco:""}
 Fecha: ${fFecha(p.fecha)}
-Monto: ${$$(p.monto)} · Tasa: ${pct(p.tasa)} mensual · Plazo: ${p.plazo} meses
+Monto: ${$$(p.monto)} · Tasa: ${pct(p.tasa)} ${perAdj(p)} · Plazo: ${p.plazo} ${perTxt(p)}
 Cuota: ${$$(c.cuota)} · Total a pagar: ${$$(c.total)} · Ganancia: ${$$(c.it)}
 
 PLAN DE PAGOS
